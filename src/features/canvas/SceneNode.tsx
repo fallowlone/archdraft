@@ -50,6 +50,8 @@ export const SceneNode = memo(function SceneNode({
       if (e.button !== 0) return;
       // Port handles call stopPropagation themselves; if we got here, the press is on the body
       e.stopPropagation();
+      // Shift-click: don't drag, let Scene.onNodeClick handle multi-select toggle
+      if (e.shiftKey) return;
       useUiStore.getState().selectNode(node.id);
       const camera = useUiStore.getState().camera;
       dragRef.current = { mx: e.clientX, my: e.clientY, nx: node.pos.x, ny: node.pos.y };

@@ -11,6 +11,7 @@ export function createGraph(init: { id?: string; name: string }): Graph {
     updatedAt: now,
     nodes: {},
     edges: {},
+    groups: {},
     viewport: { zoom: 1, pan: { x: 0, y: 0 } },
   };
 }
@@ -40,14 +41,34 @@ export function addNode(g: Graph, input: AddNodeInput): { graph: Graph; id: stri
 }
 
 export function removeNode(g: Graph, id: string): Graph {
-  if (!g.nodes[id]) return g;
+  const target = g.nodes[id];
+  if (!target) return g;
   const nodes = { ...g.nodes };
   delete nodes[id];
   const edges: Record<string, EdgeSpec> = {};
   for (const [eid, e] of Object.entries(g.edges)) {
     if (e.from !== id && e.to !== id) edges[eid] = e;
   }
-  return touch({ ...g, nodes, edges });
+  let groups = g.groups;
+  if (target.parentGroupId && groups[target.parentGroupId]) {
+    const gr = groups[target.parentGroupId]!;
+    const remaining = gr.memberIds.filter((m) => m !== id);
+    groups = { ...groups };
+    if (remaining.length < 2) {
+      // dissolve group that would have < 2 members
+      for (const survivor of remaining) {
+        const n = nodes[survivor];
+        if (!n) continue;
+        const { parentGroupId: _omit, ...rest } = n;
+        void _omit;
+        nodes[survivor] = rest;
+      }
+      delete groups[gr.id];
+    } else {
+      groups[gr.id] = { ...gr, memberIds: remaining };
+    }
+  }
+  return touch({ ...g, nodes, edges, groups });
 }
 
 export function moveNode(g: Graph, id: string, pos: { x: number; y: number }): Graph {

@@ -1,15 +1,17 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { NodeKind, Port } from '$domain/types';
+import type { NodeKind, NodeSpec, Port } from '$domain/types';
 import { project, unproject } from './iso2d';
 import { SceneNode, type ConnectStatus } from './SceneNode';
 import { ParticleLayer } from './ParticleLayer';
 import { ConnectOverlay } from './ConnectOverlay';
+import { GroupNode } from './GroupNode';
 import { useGraphStore } from '$stores/graph';
 import { useSimStore } from '$stores/sim';
 import { useTweaksStore } from '$stores/tweaks';
 import { useUiStore } from '$stores/ui';
 import { useToastStore } from '$lib/toasts';
 import { catalog } from '$domain/catalog';
+import { effectiveNodePos, isHiddenByGroup } from '$domain/group';
 
 const SCENE_W = 1600;
 const SCENE_H = 1100;
@@ -27,10 +29,14 @@ type DragConn = {
 } | null;
 
 export function Scene({ simForcedOn, highlightChain }: Props) {
-  const nodesMap = useGraphStore((s) => s.graph.nodes);
-  const edgesMap = useGraphStore((s) => s.graph.edges);
+  const graph = useGraphStore((s) => s.graph);
+  const nodesMap = graph.nodes;
+  const edgesMap = graph.edges;
+  const groupsMap = graph.groups;
   const selected = useUiStore((s) => s.selectedNodeId);
+  const selectedIds = useUiStore((s) => s.selectedNodeIds);
   const selectedEdge = useUiStore((s) => s.selectedEdgeId);
+  const selectedGroup = useUiStore((s) => s.selectedGroupId);
   const hovered = useUiStore((s) => s.hoveredNodeId);
   const camera = useUiStore((s) => s.camera);
   const setCamera = useUiStore((s) => s.setCamera);
@@ -56,11 +62,26 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
 
   const nodes = useMemo(() => Object.values(nodesMap), [nodesMap]);
   const edges = useMemo(() => Object.values(edgesMap), [edgesMap]);
+  const groups = useMemo(() => Object.values(groupsMap), [groupsMap]);
+  const visibleNodes = useMemo(() => nodes.filter((n) => !isHiddenByGroup(graph, n)), [nodes, graph]);
   const loadByNode = useMemo(() => {
     const m: Record<string, number> = {};
     for (const n of nodes) m[n.id] = metrics[n.id]?.loadPct ?? 0;
     return m;
   }, [nodes, metrics]);
+
+  // node positions for edge routing (respect collapsed groups)
+  const effectivePos = useCallback((n: NodeSpec) => effectiveNodePos(graph, n), [graph]);
+
+  // Particle layer consumes a nodes map with effective positions so particles follow the same route as edges.
+  const particleNodes = useMemo(() => {
+    const m: Record<string, NodeSpec> = {};
+    for (const n of nodes) {
+      const pos = effectiveNodePos(graph, n);
+      m[n.id] = pos === n.pos ? n : { ...n, pos };
+    }
+    return m;
+  }, [nodes, graph]);
 
   // ---- viewport helpers ----
   const onWheel = useCallback(
@@ -195,23 +216,28 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     [clientToScene, pushToast],
   );
 
-  // ---- click to finalize Inspector connect mode ----
+  // ---- click handler: Inspector connect mode finalize OR shift+click multi-select ----
   const onNodeClick = useCallback(
-    (nodeId: string) => {
+    (nodeId: string, e: React.MouseEvent) => {
       const fromId = useUiStore.getState().connectFromId;
-      if (!fromId) return;
-      if (fromId === nodeId) {
+      if (fromId) {
+        if (fromId === nodeId) {
+          useUiStore.getState().clearConnectFrom();
+          pushToast('Cancelled', 'warn');
+          return;
+        }
+        try {
+          useGraphStore.getState().connect({ from: fromId, to: nodeId });
+          pushToast('Connected', 'ok');
+        } catch (err) {
+          pushToast((err as Error).message || 'Failed', 'err');
+        }
         useUiStore.getState().clearConnectFrom();
-        pushToast('Cancelled', 'warn');
         return;
       }
-      try {
-        useGraphStore.getState().connect({ from: fromId, to: nodeId });
-        pushToast('Connected', 'ok');
-      } catch (err) {
-        pushToast((err as Error).message || 'Failed', 'err');
+      if (e.shiftKey) {
+        useUiStore.getState().toggleNodeInSelection(nodeId);
       }
-      useUiStore.getState().clearConnectFrom();
     },
     [pushToast],
   );
@@ -302,7 +328,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
           </g>
 
           {showHeat &&
-            nodes.map((n) => {
+            visibleNodes.map((n) => {
               const p = project(n.pos.x, n.pos.y);
               const l = loadByNode[n.id] ?? 0;
               const color = l > 0.8 ? '#ef4444' : l > 0.6 ? '#f59e0b' : '#3b82f6';
@@ -326,8 +352,10 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
               const a = nodesMap[e.from];
               const b = nodesMap[e.to];
               if (!a || !b) return null;
-              const pa = project(a.pos.x, a.pos.y);
-              const pb = project(b.pos.x, b.pos.y);
+              const aPos = effectivePos(a);
+              const bPos = effectivePos(b);
+              const pa = project(aPos.x, aPos.y);
+              const pb = project(bPos.x, bPos.y);
               const ax = pa.sx;
               const ay = pa.sy - 20;
               const bx = pb.sx;
@@ -390,7 +418,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
         </svg>
 
         <ParticleLayer
-          nodes={nodesMap}
+          nodes={particleNodes}
           edges={edges}
           running={simRunning}
           speed={simSpeed}
@@ -400,11 +428,11 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
           sceneH={SCENE_H}
         />
 
-        {nodes.map((n) => (
+        {visibleNodes.map((n) => (
           <SceneNode
             key={n.id}
             node={n}
-            selected={selected === n.id}
+            selected={selectedIds.includes(n.id) || selected === n.id}
             hovered={hovered === n.id}
             overloaded={(loadByNode[n.id] ?? 0) > 0.85}
             load={loadByNode[n.id] ?? 0}
@@ -416,9 +444,93 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
             onNodeClick={onNodeClick}
           />
         ))}
+
+        {groups
+          .filter((g) => g.collapsed)
+          .map((g) => (
+            <GroupNode key={g.id} group={g} selected={selectedGroup === g.id} hovered={hovered === g.id} />
+          ))}
+
+        {groups
+          .filter((g) => !g.collapsed)
+          .map((g) => (
+            <ExpandedGroupFrame key={g.id} group={g} nodesMap={nodesMap} />
+          ))}
       </div>
 
       <CornerHud camera={camera} nodeCount={nodes.length} edgeCount={edges.length} />
+    </div>
+  );
+}
+
+function ExpandedGroupFrame({
+  group,
+  nodesMap,
+}: {
+  group: import('$domain/types').GroupSpec;
+  nodesMap: Record<string, NodeSpec>;
+}) {
+  // Compute bounding box of member positions in screen space
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const mid of group.memberIds) {
+    const n = nodesMap[mid];
+    if (!n) continue;
+    const p = project(n.pos.x, n.pos.y);
+    minX = Math.min(minX, p.sx - 60);
+    maxX = Math.max(maxX, p.sx + 60);
+    minY = Math.min(minY, p.sy - 80);
+    maxY = Math.max(maxY, p.sy + 20);
+  }
+  if (!isFinite(minX)) return null;
+  const pad = 18;
+  const w = maxX - minX + pad * 2;
+  const h = maxY - minY + pad * 2;
+  return (
+    <div
+      className="group-frame"
+      data-group-id={group.id}
+      style={{
+        position: 'absolute',
+        left: minX - pad,
+        top: minY - pad,
+        width: w,
+        height: h,
+        border: '1.5px dashed var(--line-2)',
+        borderRadius: 14,
+        background: 'rgba(59,130,246,0.04)',
+        pointerEvents: 'none',
+        zIndex: 0,
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          top: -14,
+          left: 14,
+          fontFamily: 'var(--mono)',
+          fontSize: 10,
+          letterSpacing: '0.14em',
+          textTransform: 'uppercase',
+          color: 'var(--neon)',
+          background: 'white',
+          padding: '2px 8px',
+          borderRadius: 6,
+          border: '1px solid var(--line-2)',
+          pointerEvents: 'auto',
+          cursor: 'pointer',
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          useGraphStore.getState().toggleGroup(group.id);
+        }}
+        title="Click to collapse group"
+      >
+        {group.label} · {group.memberIds.length}
+      </div>
     </div>
   );
 }

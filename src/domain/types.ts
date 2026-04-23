@@ -36,6 +36,15 @@ export interface NodeSpec {
   cpu?: number;
   ram?: number;
   notes?: string;
+  parentGroupId?: string;
+}
+
+export interface GroupSpec {
+  id: string;
+  label: string;
+  pos: { x: number; y: number };
+  memberIds: string[];
+  collapsed: boolean;
 }
 
 export interface EdgeSpec {
@@ -57,6 +66,7 @@ export interface Graph {
   updatedAt: number;
   nodes: Record<string, NodeSpec>;
   edges: Record<string, EdgeSpec>;
+  groups: Record<string, GroupSpec>;
   viewport: { zoom: number; pan: { x: number; y: number } };
 }
 

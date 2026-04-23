@@ -9,8 +9,10 @@ import { kindColor, renderPaletteIcon, shortLabel } from '$lib/iconRegistry';
 
 export function Inspector() {
   const selectedId = useUiStore((s) => s.selectedNodeId);
+  const selectedGroupId = useUiStore((s) => s.selectedGroupId);
   const nodesMap = useGraphStore((s) => s.graph.nodes);
   const edgesMap = useGraphStore((s) => s.graph.edges);
+  const groupsMap = useGraphStore((s) => s.graph.groups);
   const updateNode = useGraphStore((s) => s.updateNode);
   const removeNode = useGraphStore((s) => s.removeNode);
   const connectFn = useGraphStore((s) => s.connect);
@@ -20,6 +22,9 @@ export function Inspector() {
   const setConnectFrom = useUiStore((s) => s.setConnectFrom);
   const clearConnectFrom = useUiStore((s) => s.clearConnectFrom);
   const pushToast = useToastStore((s) => s.push);
+
+  const group = selectedGroupId ? groupsMap[selectedGroupId] : null;
+  if (group) return <GroupInspector groupId={group.id} />;
 
   const node = selectedId ? nodesMap[selectedId] : null;
 
@@ -329,6 +334,115 @@ function Field({ k, v }: { k: string; v: string }) {
     <div className="field">
       <span>{k}</span>
       <span className="v">{v}</span>
+    </div>
+  );
+}
+
+function GroupInspector({ groupId }: { groupId: string }) {
+  const group = useGraphStore((s) => s.graph.groups[groupId]);
+  const nodesMap = useGraphStore((s) => s.graph.nodes);
+  const renameGroup = useGraphStore((s) => s.renameGroup);
+  const toggleGroup = useGraphStore((s) => s.toggleGroup);
+  const removeGroup = useGraphStore((s) => s.removeGroup);
+  const clearSelection = useUiStore((s) => s.clearSelection);
+  const pushToast = useToastStore((s) => s.push);
+
+  if (!group) return <EmptyInspector />;
+
+  return (
+    <div className="inspector">
+      <div className="head">
+        <div
+          className="ic"
+          style={{
+            width: 32,
+            height: 32,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'linear-gradient(135deg, rgba(59,130,246,0.18), rgba(6,182,212,0.18))',
+            borderRadius: 8,
+            fontFamily: 'var(--mono)',
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'var(--neon)',
+          }}
+        >
+          ×{group.memberIds.length}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="title">{group.label}</div>
+          <div className="sub">Group · {group.collapsed ? 'collapsed' : 'expanded'}</div>
+        </div>
+        <button
+          className="btn icon sm"
+          onClick={() => {
+            removeGroup(group.id);
+            clearSelection();
+            pushToast('Ungrouped', 'ok');
+          }}
+          title="Ungroup"
+          style={{ color: 'var(--err)', border: '1px solid rgba(239,68,68,0.3)' }}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12">
+            <path d="M3 3l6 6M9 3L3 9" stroke="currentColor" strokeWidth="1.3" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="section">
+        <h5>Identity</h5>
+        <div className="field">
+          <span>Label</span>
+          <input type="text" value={group.label} onChange={(e) => renameGroup(group.id, e.target.value)} />
+        </div>
+      </div>
+
+      <div className="section">
+        <h5>Controls</h5>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button className="btn sm" style={{ flex: 1 }} onClick={() => toggleGroup(group.id)}>
+            {group.collapsed ? 'Expand' : 'Collapse'}
+          </button>
+          <button
+            className="btn sm ghost"
+            style={{ flex: 1 }}
+            onClick={() => {
+              removeGroup(group.id);
+              clearSelection();
+              pushToast('Ungrouped', 'ok');
+            }}
+          >
+            Ungroup
+          </button>
+        </div>
+      </div>
+
+      <div className="section">
+        <h5>Members · {group.memberIds.length}</h5>
+        {group.memberIds.map((mid) => {
+          const n = nodesMap[mid];
+          if (!n) return null;
+          return (
+            <div
+              key={mid}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 8px',
+                border: '1px solid var(--line)',
+                borderRadius: 6,
+                marginBottom: 4,
+                fontSize: 11,
+              }}
+            >
+              <span style={{ flex: 1 }}>{n.label}</span>
+              <span style={{ color: 'var(--text-3)', fontSize: 10 }}>{catalog[n.kind].label}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

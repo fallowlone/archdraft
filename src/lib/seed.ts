@@ -70,6 +70,7 @@ export function videoStreamingSeed(): Graph {
     updatedAt: now,
     nodes,
     edges,
+    groups: {},
     viewport: { zoom: 0.85, pan: { x: 0, y: 0 } },
   };
 }

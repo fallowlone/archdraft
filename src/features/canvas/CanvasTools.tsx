@@ -9,9 +9,25 @@ export function CanvasTools() {
   const show3DBars = useUiStore((s) => s.show3DBars);
   const toggleHeat = useUiStore((s) => s.toggleHeat);
   const toggle3DBars = useUiStore((s) => s.toggle3DBars);
+  const selectedNodeIds = useUiStore((s) => s.selectedNodeIds);
+  const createGroup = useGraphStore((s) => s.createGroup);
   const undo = useGraphStore((s) => s.undo);
   const redo = useGraphStore((s) => s.redo);
   const pushToast = useToastStore((s) => s.push);
+  const canGroup = selectedNodeIds.length >= 2;
+
+  const doGroup = () => {
+    if (!canGroup) {
+      pushToast('Select 2+ nodes with Shift', 'warn');
+      return;
+    }
+    try {
+      createGroup(selectedNodeIds);
+      pushToast('Grouped', 'ok');
+    } catch (err) {
+      pushToast((err as Error).message || 'Failed', 'err');
+    }
+  };
 
   return (
     <div className="canvas-tools">
@@ -23,6 +39,14 @@ export function CanvasTools() {
       </Btn>
       <Btn title="Reset" onClick={() => setCamera({ x: 0, y: 0, zoom: 1 })}>
         <path d="M3 8a5 5 0 1 0 1.5-3.5M3 3v3h3" />
+      </Btn>
+      <div className="sep" />
+      <Btn
+        title={canGroup ? 'Group selected (G)' : 'Group — shift-click 2+ nodes'}
+        active={canGroup}
+        onClick={doGroup}
+      >
+        <path d="M3 3h5v5H3zM8 8h5v5H8z" />
       </Btn>
       <div className="sep" />
       <Btn title="Heatmap" active={showHeat} onClick={toggleHeat}>

@@ -9,6 +9,13 @@ import {
   updateEdge as updateEdgeFn,
   updateNode as updateNodeFn,
 } from '$domain/graph';
+import {
+  createGroup as createGroupFn,
+  moveGroup as moveGroupFn,
+  removeGroup as removeGroupFn,
+  renameGroup as renameGroupFn,
+  toggleGroup as toggleGroupFn,
+} from '$domain/group';
 import { createHistory, type History } from '$domain/history';
 import type { EdgeSpec, Graph, NodeKind, NodeSpec, Port, Protocol } from '$domain/types';
 
@@ -39,6 +46,11 @@ interface GraphState {
   removeEdge: (id: string) => void;
   updateEdge: (id: string, patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>) => void;
   setViewport: (v: Graph['viewport']) => void;
+  createGroup: (memberIds: string[], label?: string) => string;
+  removeGroup: (id: string) => void;
+  toggleGroup: (id: string) => void;
+  renameGroup: (id: string, label: string) => void;
+  moveGroup: (id: string, pos: { x: number; y: number }) => void;
   undo: () => void;
   redo: () => void;
   canUndo: () => boolean;
@@ -89,6 +101,23 @@ export const useGraphStore = create<GraphState>((set, get) => {
     },
     setViewport(viewport) {
       set({ graph: { ...get().graph, viewport } });
+    },
+    createGroup(memberIds, label) {
+      const { graph, id } = createGroupFn(get().graph, { memberIds, ...(label !== undefined && { label }) });
+      apply(graph);
+      return id;
+    },
+    removeGroup(id) {
+      apply(removeGroupFn(get().graph, id));
+    },
+    toggleGroup(id) {
+      apply(toggleGroupFn(get().graph, id));
+    },
+    renameGroup(id, label) {
+      apply(renameGroupFn(get().graph, id, label));
+    },
+    moveGroup(id, pos) {
+      apply(moveGroupFn(get().graph, id, pos));
     },
     undo() {
       const p = history.undo();

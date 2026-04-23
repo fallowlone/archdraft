@@ -7,7 +7,9 @@ interface UiState {
   screen: Screen;
   tool: Tool;
   selectedNodeId: string | null;
+  selectedNodeIds: string[];
   selectedEdgeId: string | null;
+  selectedGroupId: string | null;
   hoveredNodeId: string | null;
   camera: { x: number; y: number; zoom: number };
   showHeat: boolean;
@@ -18,6 +20,8 @@ interface UiState {
   setTool: (t: Tool) => void;
   selectNode: (id: string | null) => void;
   selectEdge: (id: string | null) => void;
+  selectGroup: (id: string | null) => void;
+  toggleNodeInSelection: (id: string) => void;
   clearSelection: () => void;
   setHovered: (id: string | null) => void;
   setCamera: (c: Partial<{ x: number; y: number; zoom: number }>) => void;
@@ -33,7 +37,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   screen: 'studio',
   tool: 'select',
   selectedNodeId: null,
+  selectedNodeIds: [],
   selectedEdgeId: null,
+  selectedGroupId: null,
   hoveredNodeId: null,
   camera: { x: 0, y: 0, zoom: 0.85 },
   showHeat: false,
@@ -47,13 +53,46 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ tool: t });
   },
   selectNode(id) {
-    set({ selectedNodeId: id, selectedEdgeId: null });
+    set({
+      selectedNodeId: id,
+      selectedNodeIds: id ? [id] : [],
+      selectedEdgeId: null,
+      selectedGroupId: null,
+    });
   },
   selectEdge(id) {
-    set({ selectedEdgeId: id, selectedNodeId: null });
+    set({
+      selectedEdgeId: id,
+      selectedNodeId: null,
+      selectedNodeIds: [],
+      selectedGroupId: null,
+    });
+  },
+  selectGroup(id) {
+    set({
+      selectedGroupId: id,
+      selectedNodeId: null,
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+    });
+  },
+  toggleNodeInSelection(id) {
+    const cur = get().selectedNodeIds;
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    set({
+      selectedNodeIds: next,
+      selectedNodeId: next[next.length - 1] ?? null,
+      selectedEdgeId: null,
+      selectedGroupId: null,
+    });
   },
   clearSelection() {
-    set({ selectedNodeId: null, selectedEdgeId: null });
+    set({
+      selectedNodeId: null,
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+      selectedGroupId: null,
+    });
   },
   setHovered(id) {
     set({ hoveredNodeId: id });
