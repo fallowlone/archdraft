@@ -92,6 +92,14 @@ body,
   cursor: crosshair;
 }
 
+.canvas-wrap.pan-armed {
+  cursor: grab;
+}
+.canvas-wrap.pan-armed.panning,
+.canvas-wrap.panning {
+  cursor: grabbing;
+}
+
 /* --- groups --- */
 
 .group-node {

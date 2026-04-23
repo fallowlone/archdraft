@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NodeKind, NodeSpec, Port } from '$domain/types';
 import { project, unproject } from './iso2d';
 import { isBackgroundTarget } from './canvasInput';
@@ -59,6 +59,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
   const dragRafRef = useRef<number | null>(null);
   const pendingCursorRef = useRef<{ sx: number; sy: number } | null>(null);
   const pendingTargetRef = useRef<string | null>(null);
+  const spaceHeldRef = useRef(false);
 
   const nodes = useMemo(() => Object.values(nodesMap), [nodesMap]);
   const edges = useMemo(() => Object.values(edgesMap), [edgesMap]);
@@ -126,36 +127,46 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     [camera.zoom, setCamera],
   );
 
-  const panRef = useRef<{ mx: number; my: number; cx: number; cy: number } | null>(null);
-  const onBgMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.button !== 0) return;
-      if (!isBackgroundTarget(e.target)) return;
-
-      // 1. Always clear selection on a blank click.
-      clearSelection();
-      // 2. Also exit connect-mode if armed.
-      if (useUiStore.getState().connectFromId) {
-        useUiStore.getState().clearConnectFrom();
-        pushToast('Cancelled', 'warn');
-      }
-
-      // 3. Start pan (existing behavior preserved for now; pan/marquee split comes in Task 7+).
-      panRef.current = { mx: e.clientX, my: e.clientY, cx: camera.x, cy: camera.y };
+  const startPan = useCallback(
+    (startClientX: number, startClientY: number) => {
+      const wrap = wrapRef.current;
+      if (wrap) wrap.classList.add('panning');
+      const cx = camera.x;
+      const cy = camera.y;
       const onMove = (ev: MouseEvent) => {
-        const pr = panRef.current;
-        if (!pr) return;
-        setCamera({ x: pr.cx + (ev.clientX - pr.mx), y: pr.cy + (ev.clientY - pr.my) });
+        setCamera({ x: cx + (ev.clientX - startClientX), y: cy + (ev.clientY - startClientY) });
       };
       const onUp = () => {
-        panRef.current = null;
+        if (wrap) wrap.classList.remove('panning');
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
       };
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     },
-    [camera.x, camera.y, clearSelection, setCamera, pushToast],
+    [camera.x, camera.y, setCamera],
+  );
+
+  const onBgMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      if (!isBackgroundTarget(e.target)) return;
+
+      clearSelection();
+      if (useUiStore.getState().connectFromId) {
+        useUiStore.getState().clearConnectFrom();
+        pushToast('Cancelled', 'warn');
+      }
+
+      if (spaceHeldRef.current) {
+        startPan(e.clientX, e.clientY);
+        return;
+      }
+
+      // Blank-left-drag will become marquee in Task 8. For now, preserve pan.
+      startPan(e.clientX, e.clientY);
+    },
+    [clearSelection, pushToast, startPan],
   );
 
   // ---- palette DnD ----
@@ -304,6 +315,43 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     const dup = Object.values(edgesMap).some((e) => e.from === dragConn.fromId && e.to === nodeId);
     return dup ? 'invalid' : 'valid';
   };
+
+  // Space-to-pan: window-level modifier.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      // Ignore if focus is in an input/textarea/contenteditable.
+      const a = document.activeElement as HTMLElement | null;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+      e.preventDefault();
+      spaceHeldRef.current = true;
+      wrapRef.current?.classList.add('pan-armed');
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      spaceHeldRef.current = false;
+      wrapRef.current?.classList.remove('pan-armed');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const onMiddleDown = (e: MouseEvent) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      startPan(e.clientX, e.clientY);
+    };
+    wrap.addEventListener('mousedown', onMiddleDown, { capture: true });
+    return () => wrap.removeEventListener('mousedown', onMiddleDown, { capture: true } as EventListenerOptions);
+  }, [startPan]);
 
   return (
     <div
