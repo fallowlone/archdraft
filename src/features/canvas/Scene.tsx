@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NodeKind, NodeSpec, Port } from '$domain/types';
 import { project, unproject } from './iso2d';
+import { isBackgroundTarget, nodesInsideBox } from './canvasInput';
 import { SceneNode, type ConnectStatus } from './SceneNode';
 import { ParticleLayer } from './ParticleLayer';
 import { ConnectOverlay } from './ConnectOverlay';
@@ -58,6 +59,8 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
   const dragRafRef = useRef<number | null>(null);
   const pendingCursorRef = useRef<{ sx: number; sy: number } | null>(null);
   const pendingTargetRef = useRef<string | null>(null);
+  const spaceHeldRef = useRef(false);
+  const [marquee, setMarquee] = useState<{ ox: number; oy: number; cx: number; cy: number } | null>(null);
 
   const nodes = useMemo(() => Object.values(nodesMap), [nodesMap]);
   const edges = useMemo(() => Object.values(edgesMap), [edgesMap]);
@@ -125,27 +128,24 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     [camera.zoom, setCamera],
   );
 
-  const panRef = useRef<{ mx: number; my: number; cx: number; cy: number } | null>(null);
-  const onBgMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.button !== 0) return;
-      if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('grid')) return;
-      clearSelection();
-      panRef.current = { mx: e.clientX, my: e.clientY, cx: camera.x, cy: camera.y };
+  const startPan = useCallback(
+    (startClientX: number, startClientY: number) => {
+      const wrap = wrapRef.current;
+      if (wrap) wrap.classList.add('panning');
+      const cx = camera.x;
+      const cy = camera.y;
       const onMove = (ev: MouseEvent) => {
-        const pr = panRef.current;
-        if (!pr) return;
-        setCamera({ x: pr.cx + (ev.clientX - pr.mx), y: pr.cy + (ev.clientY - pr.my) });
+        setCamera({ x: cx + (ev.clientX - startClientX), y: cy + (ev.clientY - startClientY) });
       };
       const onUp = () => {
-        panRef.current = null;
+        if (wrap) wrap.classList.remove('panning');
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
       };
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     },
-    [camera.x, camera.y, clearSelection, setCamera],
+    [camera.x, camera.y, setCamera],
   );
 
   // ---- palette DnD ----
@@ -183,6 +183,65 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
       };
     },
     [camera.x, camera.y, camera.zoom],
+  );
+
+  const startMarquee = useCallback(
+    (startClientX: number, startClientY: number) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const ox = startClientX - rect.left;
+      const oy = startClientY - rect.top;
+      setMarquee({ ox, oy, cx: ox, cy: oy });
+
+      const onMove = (ev: MouseEvent) => {
+        const cx = ev.clientX - rect.left;
+        const cy = ev.clientY - rect.top;
+        setMarquee((m) => (m ? { ...m, cx, cy } : m));
+      };
+      const onUp = (ev: MouseEvent) => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        const endX = ev.clientX - rect.left;
+        const endY = ev.clientY - rect.top;
+        const dragged = Math.abs(endX - ox) + Math.abs(endY - oy) >= 4;
+        setMarquee(null);
+        if (!dragged) return;
+        const aScene = clientToScene(startClientX, startClientY);
+        const bScene = clientToScene(ev.clientX, ev.clientY);
+        if (!aScene || !bScene) return;
+        const ids = nodesInsideBox(visibleNodes, {
+          sxMin: aScene.sx,
+          syMin: aScene.sy,
+          sxMax: bScene.sx,
+          syMax: bScene.sy,
+        });
+        useUiStore.getState().setSelectedNodeIds(ids);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    },
+    [clientToScene, visibleNodes],
+  );
+
+  const onBgMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      if (!isBackgroundTarget(e.target)) return;
+
+      clearSelection();
+      if (useUiStore.getState().connectFromId) {
+        useUiStore.getState().clearConnectFrom();
+        pushToast('Cancelled', 'warn');
+      }
+
+      if (spaceHeldRef.current) {
+        startPan(e.clientX, e.clientY);
+        return;
+      }
+      startMarquee(e.clientX, e.clientY);
+    },
+    [clearSelection, pushToast, startPan, startMarquee],
   );
 
   // ---- port drag ----
@@ -294,6 +353,43 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     const dup = Object.values(edgesMap).some((e) => e.from === dragConn.fromId && e.to === nodeId);
     return dup ? 'invalid' : 'valid';
   };
+
+  // Space-to-pan: window-level modifier.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      // Ignore if focus is in an input/textarea/contenteditable.
+      const a = document.activeElement as HTMLElement | null;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+      e.preventDefault();
+      spaceHeldRef.current = true;
+      wrapRef.current?.classList.add('pan-armed');
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      spaceHeldRef.current = false;
+      wrapRef.current?.classList.remove('pan-armed');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const onMiddleDown = (e: MouseEvent) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      startPan(e.clientX, e.clientY);
+    };
+    wrap.addEventListener('mousedown', onMiddleDown, { capture: true });
+    return () => wrap.removeEventListener('mousedown', onMiddleDown, { capture: true } as EventListenerOptions);
+  }, [startPan]);
 
   return (
     <div
@@ -480,6 +576,17 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
       </div>
 
       <CornerHud camera={camera} nodeCount={nodes.length} edgeCount={edges.length} />
+      {marquee && (
+        <div
+          className="marquee-rect"
+          style={{
+            left: Math.min(marquee.ox, marquee.cx),
+            top: Math.min(marquee.oy, marquee.cy),
+            width: Math.abs(marquee.cx - marquee.ox),
+            height: Math.abs(marquee.cy - marquee.oy),
+          }}
+        />
+      )}
     </div>
   );
 }

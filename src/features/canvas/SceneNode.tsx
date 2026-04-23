@@ -1,8 +1,8 @@
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import type { NodeSpec, Port } from '$domain/types';
 import { Node2D5 } from './Node2D5';
 import { PortHandles } from './PortHandles';
-import { project, unproject } from './iso2d';
+import { project, unproject, closestPort } from './iso2d';
 import { useGraphStore } from '$stores/graph';
 import { useUiStore } from '$stores/ui';
 
@@ -44,6 +44,35 @@ export const SceneNode = memo(function SceneNode({
   const dragRef = useRef<{ mx: number; my: number; nx: number; ny: number } | null>(null);
   const moveRafRef = useRef<number | null>(null);
   const pendingPos = useRef<{ x: number; y: number } | null>(null);
+
+  const [hoverPort, setHoverPort] = useState<Port | null>(null);
+
+  const onMouseMove = useCallback((e: React.MouseEvent) => {
+    // Only compute when the node is eligible to show ports.
+    if (!showPorts) {
+      if (hoverPort !== null) setHoverPort(null);
+      return;
+    }
+    // Local coords inside the 110x90 node box.
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const lx = e.clientX - rect.left;
+    const ly = e.clientY - rect.top;
+    // Approach zone = 24 px inflation of the 110x90 local box.
+    const ZONE = 24;
+    const inZone = lx >= -ZONE && lx <= 110 + ZONE && ly >= -ZONE && ly <= 90 + ZONE;
+    if (!inZone) {
+      if (hoverPort !== null) setHoverPort(null);
+      return;
+    }
+    // closestPort is relative to node center (55, 60) in local coords.
+    const port = closestPort(55, 60, lx, ly);
+    if (port !== hoverPort) setHoverPort(port);
+  }, [showPorts, hoverPort]);
+
+  const onMouseLeaveNode = useCallback(() => {
+    setHoverPort(null);
+    useUiStore.getState().setHovered(null);
+  }, []);
 
   const onMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -112,7 +141,8 @@ export const SceneNode = memo(function SceneNode({
       data-node-id={node.id}
       style={{ position: 'absolute', left: baseX, top: baseY, width: 110, height: 90 }}
       onMouseEnter={() => useUiStore.getState().setHovered(node.id)}
-      onMouseLeave={() => useUiStore.getState().setHovered(null)}
+      onMouseLeave={onMouseLeaveNode}
+      onMouseMove={onMouseMove}
       onMouseDown={onMouseDown}
       onMouseUp={() => onNodeMouseUp?.(node.id)}
       onClick={(e) => onNodeClick?.(node.id, e)}
@@ -150,7 +180,7 @@ export const SceneNode = memo(function SceneNode({
 
       {overloaded && <div className="err-badge">!</div>}
 
-      <PortHandles visible={showPorts} onPortMouseDown={(port, e) => onPortMouseDown(node.id, port, e)} />
+      <PortHandles port={hoverPort} onPortMouseDown={(port, e) => onPortMouseDown(node.id, port, e)} />
 
       <div className="label">
         <span className="t">{node.label}</span>

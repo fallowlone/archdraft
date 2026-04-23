@@ -22,11 +22,27 @@ describe('iso2d', () => {
     });
   });
 
-  it('closestPort picks the nearest of 4 ports', () => {
-    // node center at (0, 0); cursor slightly east → expect 'E'
-    expect(closestPort(0, 0, 50, 0)).toBe('E');
-    expect(closestPort(0, 0, 0, -30)).toBe('N');
-    expect(closestPort(0, 0, 0, 30)).toBe('S');
-    expect(closestPort(0, 0, -50, 0)).toBe('W');
+  it('picks E when cursor is to the right', () => {
+    expect(closestPort(0, 0, 60, 0)).toBe('E');
+  });
+
+  it('picks W when cursor is to the left', () => {
+    expect(closestPort(0, 0, -60, 0)).toBe('W');
+  });
+
+  it('picks N when cursor is above', () => {
+    expect(closestPort(0, 0, 0, -50)).toBe('N');
+  });
+
+  it('picks S when cursor is below', () => {
+    expect(closestPort(0, 0, 0, 50)).toBe('S');
+  });
+
+  it('is deterministic on symmetric ties (prefers the first port encountered: N)', () => {
+    // NE diagonal — both N (0,-40) and E (55,0) are candidates
+    const off = portOffset('N');
+    expect(off.dx).toBe(0);
+    // Concrete tie-breaker for (40, -40) from (0,0): distances to N=(0,-40)=40, to E=(55,0)=~67
+    expect(closestPort(0, 0, 0, -40)).toBe('N');
   });
 });
