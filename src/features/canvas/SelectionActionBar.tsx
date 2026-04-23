@@ -42,11 +42,18 @@ export const SelectionActionBar = memo(function SelectionActionBar() {
 
   if (!anchor || selectedNodeIds.length < 2) return null;
 
+  const finishSelectionAction = () => {
+    clearSelection();
+    if (useUiStore.getState().connectFromId) {
+      useUiStore.getState().clearConnectFrom();
+    }
+  };
+
   const doGroup = () => {
     try {
       createGroup(selectedNodeIds);
       pushToast('Grouped', 'ok');
-      clearSelection();
+      finishSelectionAction();
     } catch (err) {
       pushToast((err as Error).message || 'Failed', 'err');
     }
@@ -55,7 +62,7 @@ export const SelectionActionBar = memo(function SelectionActionBar() {
   const doDelete = () => {
     const n = selectedNodeIds.length;
     for (const id of selectedNodeIds) removeNode(id);
-    clearSelection();
+    finishSelectionAction();
     pushToast(`Removed ${n} nodes`, 'ok');
   };
 
