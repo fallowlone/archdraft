@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NodeKind, NodeSpec, Port } from '$domain/types';
 import { project, unproject } from './iso2d';
-import { isBackgroundTarget } from './canvasInput';
+import { isBackgroundTarget, nodesInsideBox } from './canvasInput';
 import { SceneNode, type ConnectStatus } from './SceneNode';
 import { ParticleLayer } from './ParticleLayer';
 import { ConnectOverlay } from './ConnectOverlay';
@@ -60,6 +60,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
   const pendingCursorRef = useRef<{ sx: number; sy: number } | null>(null);
   const pendingTargetRef = useRef<string | null>(null);
   const spaceHeldRef = useRef(false);
+  const [marquee, setMarquee] = useState<{ ox: number; oy: number; cx: number; cy: number } | null>(null);
 
   const nodes = useMemo(() => Object.values(nodesMap), [nodesMap]);
   const edges = useMemo(() => Object.values(edgesMap), [edgesMap]);
@@ -147,28 +148,6 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
     [camera.x, camera.y, setCamera],
   );
 
-  const onBgMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.button !== 0) return;
-      if (!isBackgroundTarget(e.target)) return;
-
-      clearSelection();
-      if (useUiStore.getState().connectFromId) {
-        useUiStore.getState().clearConnectFrom();
-        pushToast('Cancelled', 'warn');
-      }
-
-      if (spaceHeldRef.current) {
-        startPan(e.clientX, e.clientY);
-        return;
-      }
-
-      // Blank-left-drag will become marquee in Task 8. For now, preserve pan.
-      startPan(e.clientX, e.clientY);
-    },
-    [clearSelection, pushToast, startPan],
-  );
-
   // ---- palette DnD ----
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -204,6 +183,65 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
       };
     },
     [camera.x, camera.y, camera.zoom],
+  );
+
+  const startMarquee = useCallback(
+    (startClientX: number, startClientY: number) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const ox = startClientX - rect.left;
+      const oy = startClientY - rect.top;
+      setMarquee({ ox, oy, cx: ox, cy: oy });
+
+      const onMove = (ev: MouseEvent) => {
+        const cx = ev.clientX - rect.left;
+        const cy = ev.clientY - rect.top;
+        setMarquee((m) => (m ? { ...m, cx, cy } : m));
+      };
+      const onUp = (ev: MouseEvent) => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        const endX = ev.clientX - rect.left;
+        const endY = ev.clientY - rect.top;
+        const dragged = Math.abs(endX - ox) + Math.abs(endY - oy) >= 4;
+        setMarquee(null);
+        if (!dragged) return;
+        const aScene = clientToScene(startClientX, startClientY);
+        const bScene = clientToScene(ev.clientX, ev.clientY);
+        if (!aScene || !bScene) return;
+        const ids = nodesInsideBox(visibleNodes, {
+          sxMin: aScene.sx,
+          syMin: aScene.sy,
+          sxMax: bScene.sx,
+          syMax: bScene.sy,
+        });
+        useUiStore.getState().setSelectedNodeIds(ids);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    },
+    [clientToScene, visibleNodes],
+  );
+
+  const onBgMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      if (!isBackgroundTarget(e.target)) return;
+
+      clearSelection();
+      if (useUiStore.getState().connectFromId) {
+        useUiStore.getState().clearConnectFrom();
+        pushToast('Cancelled', 'warn');
+      }
+
+      if (spaceHeldRef.current) {
+        startPan(e.clientX, e.clientY);
+        return;
+      }
+      startMarquee(e.clientX, e.clientY);
+    },
+    [clearSelection, pushToast, startPan, startMarquee],
   );
 
   // ---- port drag ----
@@ -538,6 +576,17 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
       </div>
 
       <CornerHud camera={camera} nodeCount={nodes.length} edgeCount={edges.length} />
+      {marquee && (
+        <div
+          className="marquee-rect"
+          style={{
+            left: Math.min(marquee.ox, marquee.cx),
+            top: Math.min(marquee.oy, marquee.cy),
+            width: Math.abs(marquee.cx - marquee.ox),
+            height: Math.abs(marquee.cy - marquee.oy),
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -418,3 +418,12 @@ body,
   color: var(--text-3);
   font-size: 12px;
 }
+
+.marquee-rect {
+  position: absolute;
+  border: 1.2px dashed rgba(59, 130, 246, 0.9);
+  background: rgba(59, 130, 246, 0.1);
+  pointer-events: none;
+  z-index: 25;
+  border-radius: 2px;
+}
