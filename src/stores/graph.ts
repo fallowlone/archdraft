@@ -70,9 +70,11 @@ export const useGraphStore = create<GraphState>((set, get) => {
     graph: initial,
     _history: history,
     load(g) {
+      // Backfill fields added after older saves were persisted.
+      const normalized: Graph = { ...g, groups: g.groups ?? {} };
       history.clear();
-      history.push(g);
-      set({ graph: g });
+      history.push(normalized);
+      set({ graph: normalized });
     },
     addNode(input) {
       const { graph, id } = addNodeFn(get().graph, input);

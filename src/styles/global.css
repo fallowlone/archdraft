@@ -46,10 +46,10 @@ body,
 }
 
 /* The transformed scene container gets its own compositing layer so pan/zoom does not
-   force layout of the flat DOM tree behind it. */
+   force layout of the flat DOM tree behind it. `contain: paint` would clip absolutely
+   positioned children to the scene's 0×0 padding box, hiding every node. */
 .scene {
   will-change: transform;
-  contain: layout paint;
 }
 
 /* Each node is an independent compositing island — dragging one doesn't repaint others. */
