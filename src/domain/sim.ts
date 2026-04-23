@@ -74,7 +74,8 @@ export function simulate(g: Graph, opts: SimOpts): SimResult {
       loadPct < 0.9 ? 'warn' :
       loadPct < 1.1 ? 'over' : 'fail';
     const rec: NodeMetrics = { loadPct, status };
-    if (cascadeFrom[n.id]) rec.cascadeFromId = cascadeFrom[n.id];
+    const cascadeId = cascadeFrom[n.id];
+    if (cascadeId) rec.cascadeFromId = cascadeId;
     metrics[n.id] = rec;
   }
   for (const [eid, inj] of Object.entries(overflowInject)) {
