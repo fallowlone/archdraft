@@ -27,7 +27,10 @@ export function validateStatic(g: Graph): Issue[] {
       issues.push(issue('no-lb', 'warn', `${n.label} is scaled but has no LB upstream`, { nodeId: n.id }));
     }
 
-    if ((n.kind === 'gateway' || n.kind === 'server' || n.kind === 'microservice') && isReachableFromClient(g, incoming, n.id)) {
+    if (
+      (n.kind === 'gateway' || n.kind === 'server' || n.kind === 'microservice') &&
+      isReachableFromClient(g, incoming, n.id)
+    ) {
       if (!hasAuthBetweenClient(g, incoming, byId, n.id)) {
         issues.push(issue('no-auth', 'warn', `${n.label} lacks auth between client`, { nodeId: n.id }));
       }
@@ -50,20 +53,34 @@ export function validateRuntime(g: Graph, metrics: Record<string, NodeMetrics>):
     if (m.status === 'over' || m.status === 'fail') {
       const n = g.nodes[nid];
       if (!n) continue;
-      issues.push(issue('overload', m.status === 'fail' ? 'error' : 'warn', `${n.label} overloaded (${Math.round(m.loadPct * 100)}%)`, { nodeId: nid }));
+      issues.push(
+        issue(
+          'overload',
+          m.status === 'fail' ? 'error' : 'warn',
+          `${n.label} overloaded (${Math.round(m.loadPct * 100)}%)`,
+          { nodeId: nid },
+        ),
+      );
     }
     if (m.cascadeFromId) {
       const from = g.nodes[m.cascadeFromId];
       const to = g.nodes[nid];
       if (from && to) {
-        issues.push(issue('cascade', 'error', `${to.label} cascade failure from ${from.label}`, { nodeId: nid }));
+        issues.push(
+          issue('cascade', 'error', `${to.label} cascade failure from ${from.label}`, { nodeId: nid }),
+        );
       }
     }
   }
   return issues;
 }
 
-function issue(kind: Issue['kind'], severity: Issue['severity'], message: string, extra: { nodeId?: string; edgeId?: string } = {}): Issue {
+function issue(
+  kind: Issue['kind'],
+  severity: Issue['severity'],
+  message: string,
+  extra: { nodeId?: string; edgeId?: string } = {},
+): Issue {
   return { id: newId('iss'), kind, severity, message, ...extra };
 }
 
@@ -79,14 +96,24 @@ function buildOutgoing(g: Graph): Record<string, EdgeSpec[]> {
   return m;
 }
 
-function hasUpstreamKind(g: Graph, incoming: Record<string, EdgeSpec[]>, nid: string, kind: NodeKind): boolean {
+function hasUpstreamKind(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  nid: string,
+  kind: NodeKind,
+): boolean {
   for (const e of incoming[nid] ?? []) {
     if (g.nodes[e.from]?.kind === kind) return true;
   }
   return false;
 }
 
-function isReachableFromClient(g: Graph, incoming: Record<string, EdgeSpec[]>, nid: string, seen = new Set<string>()): boolean {
+function isReachableFromClient(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of incoming[nid] ?? []) {
@@ -98,7 +125,13 @@ function isReachableFromClient(g: Graph, incoming: Record<string, EdgeSpec[]>, n
   return false;
 }
 
-function hasAuthBetweenClient(g: Graph, incoming: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
+function hasAuthBetweenClient(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  byId: Record<string, NodeSpec>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of incoming[nid] ?? []) {
@@ -111,19 +144,13 @@ function hasAuthBetweenClient(g: Graph, incoming: Record<string, EdgeSpec[]>, by
   return false;
 }
 
-function isConsumedByClient(g: Graph, outgoing: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
-  if (seen.has(nid)) return false;
-  seen.add(nid);
-  for (const e of outgoing[nid] ?? []) {
-    const to = byId[e.to];
-    if (!to) continue;
-    if (to.kind === 'client') return true;
-    if (isConsumedByClient(g, outgoing, byId, to.id, seen)) return true;
-  }
-  return false;
-}
-
-function hasCdnBetween(g: Graph, incoming: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
+function hasCdnBetween(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  byId: Record<string, NodeSpec>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of incoming[nid] ?? []) {

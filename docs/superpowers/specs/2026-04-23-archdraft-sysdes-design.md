@@ -29,14 +29,14 @@ Source: Claude Design handoff bundle (`zJGbnXwNyHblz_T4UbcU6w`, `SysDes.html`). 
 
 ## 4. Stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Framework | Svelte 5 (runes) | Smaller runtime, no vdom — better perf for per-frame particle/metric updates |
-| Build | Vite | Fast HMR, small production bundle |
-| Language | TypeScript (strict) | Type safety across domain model |
-| Persistence | IndexedDB via `idb` | Offline-first, bigger quota than localStorage, structured |
-| Testing | Vitest + @testing-library/svelte + Playwright | Unit+component+E2E |
-| Lint | eslint + svelte-check + tsc --noEmit | CI gate |
+| Layer       | Choice                                        | Why                                                                          |
+| ----------- | --------------------------------------------- | ---------------------------------------------------------------------------- |
+| Framework   | Svelte 5 (runes)                              | Smaller runtime, no vdom — better perf for per-frame particle/metric updates |
+| Build       | Vite                                          | Fast HMR, small production bundle                                            |
+| Language    | TypeScript (strict)                           | Type safety across domain model                                              |
+| Persistence | IndexedDB via `idb`                           | Offline-first, bigger quota than localStorage, structured                    |
+| Testing     | Vitest + @testing-library/svelte + Playwright | Unit+component+E2E                                                           |
+| Lint        | eslint + svelte-check + tsc --noEmit          | CI gate                                                                      |
 
 ## 5. Architecture
 
@@ -123,23 +123,38 @@ user input → feature component → store mutation → domain fn →
 ```ts
 // domain/types.ts
 export type NodeKind =
-  | 'client' | 'cdn' | 'lb' | 'gateway' | 'auth'
-  | 'server' | 'microservice'
-  | 'cache' | 'redis' | 'queue'
-  | 'db_sql' | 'db_nosql' | 's3' | 'monitor'
+  | 'client'
+  | 'cdn'
+  | 'lb'
+  | 'gateway'
+  | 'auth'
+  | 'server'
+  | 'microservice'
+  | 'cache'
+  | 'redis'
+  | 'queue'
+  | 'db_sql'
+  | 'db_nosql'
+  | 's3'
+  | 'monitor'
   // frameworks
-  | 'nextjs' | 'react' | 'vue' | 'angular'
-  | 'nodejs' | 'go' | 'python';
+  | 'nextjs'
+  | 'react'
+  | 'vue'
+  | 'angular'
+  | 'nodejs'
+  | 'go'
+  | 'python';
 
 export interface NodeSpec {
   id: string;
   kind: NodeKind;
   label: string;
-  pos: { x: number; y: number };   // world coords, 0 = scene center
+  pos: { x: number; y: number }; // world coords, 0 = scene center
   instances: number;
-  capacity: number;                // req/s per instance
-  cpu?: number;                    // % normalized
-  ram?: number;                    // MB
+  capacity: number; // req/s per instance
+  cpu?: number; // % normalized
+  ram?: number; // MB
   notes?: string;
 }
 
@@ -166,14 +181,14 @@ export interface Graph {
 }
 
 export interface NodeMetrics {
-  loadPct: number;                 // incomingRps / (capacity * instances)
+  loadPct: number; // incomingRps / (capacity * instances)
   status: 'ok' | 'warn' | 'over' | 'fail';
   cascadeFromId?: string;
 }
 
 export interface SimState {
   running: boolean;
-  speed: number;                   // 0.25..4x
+  speed: number; // 0.25..4x
   tick: number;
   metrics: Record<string, NodeMetrics>;
   overloadedEdges: Set<string>;

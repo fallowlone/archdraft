@@ -1,5 +1,12 @@
-export interface WorldPt { x: number; y: number; z?: number }
-export interface ScreenPt { sx: number; sy: number }
+export interface WorldPt {
+  x: number;
+  y: number;
+  z?: number;
+}
+export interface ScreenPt {
+  sx: number;
+  sy: number;
+}
 
 const DEFAULT_ANGLE = Math.PI / 6;
 const DEFAULT_Y_SCALE = 0.6;

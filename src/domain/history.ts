@@ -32,7 +32,10 @@ export function createHistory<T>(opts: { capacity?: number } = {}): History<T> {
     },
     canUndo: () => past.length > 1,
     canRedo: () => future.length > 0,
-    clear() { past = []; future = []; },
+    clear() {
+      past = [];
+      future = [];
+    },
   };
 }
 

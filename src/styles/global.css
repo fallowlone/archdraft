@@ -1,8 +1,95 @@
-@import '../ui/tokens.css';
-@import './theme.css';
+@import './components.css';
 
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html, body, #app { margin: 0; padding: 0; height: 100%; }
-body { font-family: var(--font-display); font-size: 14px; line-height: 1.5; }
-button { font: inherit; }
+/* App-scoped additions on top of the design stylesheet */
+
+@keyframes pulseRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+.editor {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.editor > .canvas-col {
+  position: relative !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.editor .canvas-wrap {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* --- edge creation / port handles --- */
+
+.port-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  border: 1.6px solid var(--neon);
+  box-shadow:
+    0 0 0 3px rgba(59, 130, 246, 0.18),
+    0 2px 5px rgba(59, 130, 246, 0.3);
+  cursor: crosshair;
+  z-index: 20;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+.port-handle:hover {
+  transform: scale(1.2);
+  box-shadow:
+    0 0 0 4px rgba(59, 130, 246, 0.28),
+    0 3px 8px rgba(59, 130, 246, 0.5);
+}
+
+.node-2d5.connect-target-valid .body {
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.7));
+}
+.node-2d5.connect-target-valid::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid rgba(16, 185, 129, 0.6);
+  border-radius: 14px;
+  pointer-events: none;
+  animation: pulse 1.2s infinite;
+}
+.node-2d5.connect-target-invalid .body {
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.7));
+}
+.node-2d5.connect-target-invalid::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid rgba(239, 68, 68, 0.6);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.canvas-wrap.connect-pending {
+  cursor: crosshair;
+}

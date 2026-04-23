@@ -1,10 +1,25 @@
 export type NodeKind =
-  | 'client' | 'cdn' | 'lb' | 'gateway' | 'auth'
-  | 'server' | 'microservice'
-  | 'cache' | 'redis' | 'queue'
-  | 'db_sql' | 'db_nosql' | 's3' | 'monitor'
-  | 'nextjs' | 'react' | 'vue' | 'angular'
-  | 'nodejs' | 'go' | 'python';
+  | 'client'
+  | 'cdn'
+  | 'lb'
+  | 'gateway'
+  | 'auth'
+  | 'server'
+  | 'microservice'
+  | 'cache'
+  | 'redis'
+  | 'queue'
+  | 'db_sql'
+  | 'db_nosql'
+  | 's3'
+  | 'monitor'
+  | 'nextjs'
+  | 'react'
+  | 'vue'
+  | 'angular'
+  | 'nodejs'
+  | 'go'
+  | 'python';
 
 export type NodeCategory = 'infra' | 'data' | 'frontend' | 'backend';
 export type Port = 'N' | 'E' | 'S' | 'W';
@@ -59,8 +74,7 @@ export interface SimState {
   overloadedEdges: Set<string>;
 }
 
-export type IssueKind =
-  | 'spof' | 'unreachable' | 'no-auth' | 'no-cdn' | 'no-lb' | 'overload' | 'cascade';
+export type IssueKind = 'spof' | 'unreachable' | 'no-auth' | 'no-cdn' | 'no-lb' | 'overload' | 'cascade';
 
 export interface Issue {
   id: string;

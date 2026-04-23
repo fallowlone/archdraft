@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
 
 export default defineConfig({
-  plugins: [svelte({ hot: false })],
+  plugins: [react()],
   resolve: {
     alias: {
       $domain: path.resolve(__dirname, 'src/domain'),
@@ -13,6 +13,7 @@ export default defineConfig({
       $features: path.resolve(__dirname, 'src/features'),
       $ui: path.resolve(__dirname, 'src/ui'),
       $styles: path.resolve(__dirname, 'src/styles'),
+      $lib: path.resolve(__dirname, 'src/lib'),
     },
   },
   test: {

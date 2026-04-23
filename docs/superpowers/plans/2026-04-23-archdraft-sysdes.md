@@ -354,10 +354,22 @@ mount(App, { target });
 - [ ] **Step 1.13: Write `src/styles/global.css` (stub)**
 
 ```css
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html, body, #app { margin: 0; padding: 0; height: 100%; }
-body { font-family: 'Space Grotesk', system-ui, sans-serif; }
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+body {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
 ```
 
 - [ ] **Step 1.14: Write `.eslintrc.cjs`**
@@ -368,7 +380,13 @@ module.exports = {
   parser: '@typescript-eslint/parser',
   extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended', 'plugin:svelte/recommended'],
   parserOptions: { ecmaVersion: 2022, sourceType: 'module', extraFileExtensions: ['.svelte'] },
-  overrides: [{ files: ['*.svelte'], parser: 'svelte-eslint-parser', parserOptions: { parser: '@typescript-eslint/parser' } }],
+  overrides: [
+    {
+      files: ['*.svelte'],
+      parser: 'svelte-eslint-parser',
+      parserOptions: { parser: '@typescript-eslint/parser' },
+    },
+  ],
   env: { browser: true, node: true, es2022: true },
   ignorePatterns: ['node_modules', 'dist', 'build', '.svelte-kit', 'playwright-report'],
   rules: { 'no-console': ['warn', { allow: ['warn', 'error'] }] },
@@ -488,8 +506,7 @@ EOF
 body {
   background:
     radial-gradient(1200px 800px at 10% -10%, rgba(59, 130, 246, 0.08), transparent 60%),
-    radial-gradient(900px 600px at 110% 10%, rgba(139, 92, 246, 0.06), transparent 60%),
-    var(--bg-0);
+    radial-gradient(900px 600px at 110% 10%, rgba(139, 92, 246, 0.06), transparent 60%), var(--bg-0);
   color: var(--text-1);
 }
 
@@ -510,11 +527,27 @@ Replace contents with:
 @import '../ui/tokens.css';
 @import './theme.css';
 
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html, body, #app { margin: 0; padding: 0; height: 100%; }
-body { font-family: var(--font-display); font-size: 14px; line-height: 1.5; }
-button { font: inherit; }
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+body {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.5;
+}
+button {
+  font: inherit;
+}
 ```
 
 - [ ] **Step 2.4: Verify styles compile**
@@ -558,12 +591,27 @@ export const newId = (prefix = ''): string => (prefix ? `${prefix}_${nanoid(10)}
 
 ```ts
 export type NodeKind =
-  | 'client' | 'cdn' | 'lb' | 'gateway' | 'auth'
-  | 'server' | 'microservice'
-  | 'cache' | 'redis' | 'queue'
-  | 'db_sql' | 'db_nosql' | 's3' | 'monitor'
-  | 'nextjs' | 'react' | 'vue' | 'angular'
-  | 'nodejs' | 'go' | 'python';
+  | 'client'
+  | 'cdn'
+  | 'lb'
+  | 'gateway'
+  | 'auth'
+  | 'server'
+  | 'microservice'
+  | 'cache'
+  | 'redis'
+  | 'queue'
+  | 'db_sql'
+  | 'db_nosql'
+  | 's3'
+  | 'monitor'
+  | 'nextjs'
+  | 'react'
+  | 'vue'
+  | 'angular'
+  | 'nodejs'
+  | 'go'
+  | 'python';
 
 export type NodeCategory = 'infra' | 'data' | 'frontend' | 'backend';
 export type Port = 'N' | 'E' | 'S' | 'W';
@@ -618,8 +666,7 @@ export interface SimState {
   overloadedEdges: Set<string>;
 }
 
-export type IssueKind =
-  | 'spof' | 'unreachable' | 'no-auth' | 'no-cdn' | 'no-lb' | 'overload' | 'cascade';
+export type IssueKind = 'spof' | 'unreachable' | 'no-auth' | 'no-cdn' | 'no-lb' | 'overload' | 'cascade';
 
 export interface Issue {
   id: string;
@@ -669,15 +716,33 @@ import { catalog, categoriesOrder } from './catalog';
 describe('catalog', () => {
   it('covers every NodeKind with defaults', () => {
     const kinds = [
-      'client','cdn','lb','gateway','auth','server','microservice',
-      'cache','redis','queue','db_sql','db_nosql','s3','monitor',
-      'nextjs','react','vue','angular','nodejs','go','python',
+      'client',
+      'cdn',
+      'lb',
+      'gateway',
+      'auth',
+      'server',
+      'microservice',
+      'cache',
+      'redis',
+      'queue',
+      'db_sql',
+      'db_nosql',
+      's3',
+      'monitor',
+      'nextjs',
+      'react',
+      'vue',
+      'angular',
+      'nodejs',
+      'go',
+      'python',
     ] as const;
     for (const k of kinds) {
       expect(catalog[k]).toBeDefined();
       expect(catalog[k].capacity).toBeGreaterThan(0);
       expect(catalog[k].label.length).toBeGreaterThan(0);
-      expect(['infra','data','frontend','backend']).toContain(catalog[k].category);
+      expect(['infra', 'data', 'frontend', 'backend']).toContain(catalog[k].category);
     }
   });
 
@@ -708,27 +773,195 @@ export interface CatalogEntry {
 }
 
 export const catalog: Record<NodeKind, CatalogEntry> = {
-  client:       { label: 'Client',       category: 'infra',    capacity: 10000, cpu: 5,  ram: 64,   color: '#3b82f6', iconKey: 'client' },
-  cdn:          { label: 'CDN',          category: 'infra',    capacity: 50000, cpu: 10, ram: 128,  color: '#06b6d4', iconKey: 'cdn' },
-  lb:           { label: 'Load Balancer',category: 'infra',    capacity: 20000, cpu: 20, ram: 256,  color: '#8b5cf6', iconKey: 'lb' },
-  gateway:      { label: 'API Gateway',  category: 'infra',    capacity: 8000,  cpu: 30, ram: 512,  color: '#3b82f6', iconKey: 'gateway' },
-  auth:         { label: 'Auth',         category: 'infra',    capacity: 5000,  cpu: 25, ram: 256,  color: '#10b981', iconKey: 'auth' },
-  server:       { label: 'Server',       category: 'backend',  capacity: 3000,  cpu: 50, ram: 1024, color: '#3b82f6', iconKey: 'server' },
-  microservice: { label: 'Microservice', category: 'backend',  capacity: 2000,  cpu: 40, ram: 512,  color: '#8b5cf6', iconKey: 'microservice' },
-  cache:        { label: 'Cache',        category: 'data',     capacity: 40000, cpu: 15, ram: 2048, color: '#f59e0b', iconKey: 'cache' },
-  redis:        { label: 'Redis',        category: 'data',     capacity: 30000, cpu: 20, ram: 4096, color: '#dc2626', iconKey: 'redis' },
-  queue:        { label: 'Queue',        category: 'data',     capacity: 20000, cpu: 20, ram: 512,  color: '#f59e0b', iconKey: 'queue' },
-  db_sql:       { label: 'SQL DB',       category: 'data',     capacity: 1500,  cpu: 60, ram: 8192, color: '#06b6d4', iconKey: 'db_sql' },
-  db_nosql:     { label: 'NoSQL DB',     category: 'data',     capacity: 4000,  cpu: 50, ram: 4096, color: '#10b981', iconKey: 'db_nosql' },
-  s3:           { label: 'Object Store', category: 'data',     capacity: 10000, cpu: 5,  ram: 128,  color: '#8b5cf6', iconKey: 's3' },
-  monitor:      { label: 'Monitor',      category: 'infra',    capacity: 8000,  cpu: 10, ram: 256,  color: '#06b6d4', iconKey: 'monitor' },
-  nextjs:       { label: 'Next.js',      category: 'frontend', capacity: 2000,  cpu: 30, ram: 512,  color: '#0f172a', iconKey: 'nextjs' },
-  react:        { label: 'React',        category: 'frontend', capacity: 5000,  cpu: 10, ram: 128,  color: '#06b6d4', iconKey: 'react' },
-  vue:          { label: 'Vue',          category: 'frontend', capacity: 5000,  cpu: 10, ram: 128,  color: '#10b981', iconKey: 'vue' },
-  angular:      { label: 'Angular',      category: 'frontend', capacity: 4000,  cpu: 15, ram: 256,  color: '#dc2626', iconKey: 'angular' },
-  nodejs:       { label: 'Node.js',      category: 'backend',  capacity: 3000,  cpu: 40, ram: 512,  color: '#10b981', iconKey: 'nodejs' },
-  go:           { label: 'Go',           category: 'backend',  capacity: 8000,  cpu: 30, ram: 256,  color: '#06b6d4', iconKey: 'go' },
-  python:       { label: 'Python',       category: 'backend',  capacity: 1500,  cpu: 50, ram: 512,  color: '#f59e0b', iconKey: 'python' },
+  client: {
+    label: 'Client',
+    category: 'infra',
+    capacity: 10000,
+    cpu: 5,
+    ram: 64,
+    color: '#3b82f6',
+    iconKey: 'client',
+  },
+  cdn: {
+    label: 'CDN',
+    category: 'infra',
+    capacity: 50000,
+    cpu: 10,
+    ram: 128,
+    color: '#06b6d4',
+    iconKey: 'cdn',
+  },
+  lb: {
+    label: 'Load Balancer',
+    category: 'infra',
+    capacity: 20000,
+    cpu: 20,
+    ram: 256,
+    color: '#8b5cf6',
+    iconKey: 'lb',
+  },
+  gateway: {
+    label: 'API Gateway',
+    category: 'infra',
+    capacity: 8000,
+    cpu: 30,
+    ram: 512,
+    color: '#3b82f6',
+    iconKey: 'gateway',
+  },
+  auth: {
+    label: 'Auth',
+    category: 'infra',
+    capacity: 5000,
+    cpu: 25,
+    ram: 256,
+    color: '#10b981',
+    iconKey: 'auth',
+  },
+  server: {
+    label: 'Server',
+    category: 'backend',
+    capacity: 3000,
+    cpu: 50,
+    ram: 1024,
+    color: '#3b82f6',
+    iconKey: 'server',
+  },
+  microservice: {
+    label: 'Microservice',
+    category: 'backend',
+    capacity: 2000,
+    cpu: 40,
+    ram: 512,
+    color: '#8b5cf6',
+    iconKey: 'microservice',
+  },
+  cache: {
+    label: 'Cache',
+    category: 'data',
+    capacity: 40000,
+    cpu: 15,
+    ram: 2048,
+    color: '#f59e0b',
+    iconKey: 'cache',
+  },
+  redis: {
+    label: 'Redis',
+    category: 'data',
+    capacity: 30000,
+    cpu: 20,
+    ram: 4096,
+    color: '#dc2626',
+    iconKey: 'redis',
+  },
+  queue: {
+    label: 'Queue',
+    category: 'data',
+    capacity: 20000,
+    cpu: 20,
+    ram: 512,
+    color: '#f59e0b',
+    iconKey: 'queue',
+  },
+  db_sql: {
+    label: 'SQL DB',
+    category: 'data',
+    capacity: 1500,
+    cpu: 60,
+    ram: 8192,
+    color: '#06b6d4',
+    iconKey: 'db_sql',
+  },
+  db_nosql: {
+    label: 'NoSQL DB',
+    category: 'data',
+    capacity: 4000,
+    cpu: 50,
+    ram: 4096,
+    color: '#10b981',
+    iconKey: 'db_nosql',
+  },
+  s3: {
+    label: 'Object Store',
+    category: 'data',
+    capacity: 10000,
+    cpu: 5,
+    ram: 128,
+    color: '#8b5cf6',
+    iconKey: 's3',
+  },
+  monitor: {
+    label: 'Monitor',
+    category: 'infra',
+    capacity: 8000,
+    cpu: 10,
+    ram: 256,
+    color: '#06b6d4',
+    iconKey: 'monitor',
+  },
+  nextjs: {
+    label: 'Next.js',
+    category: 'frontend',
+    capacity: 2000,
+    cpu: 30,
+    ram: 512,
+    color: '#0f172a',
+    iconKey: 'nextjs',
+  },
+  react: {
+    label: 'React',
+    category: 'frontend',
+    capacity: 5000,
+    cpu: 10,
+    ram: 128,
+    color: '#06b6d4',
+    iconKey: 'react',
+  },
+  vue: {
+    label: 'Vue',
+    category: 'frontend',
+    capacity: 5000,
+    cpu: 10,
+    ram: 128,
+    color: '#10b981',
+    iconKey: 'vue',
+  },
+  angular: {
+    label: 'Angular',
+    category: 'frontend',
+    capacity: 4000,
+    cpu: 15,
+    ram: 256,
+    color: '#dc2626',
+    iconKey: 'angular',
+  },
+  nodejs: {
+    label: 'Node.js',
+    category: 'backend',
+    capacity: 3000,
+    cpu: 40,
+    ram: 512,
+    color: '#10b981',
+    iconKey: 'nodejs',
+  },
+  go: {
+    label: 'Go',
+    category: 'backend',
+    capacity: 8000,
+    cpu: 30,
+    ram: 256,
+    color: '#06b6d4',
+    iconKey: 'go',
+  },
+  python: {
+    label: 'Python',
+    category: 'backend',
+    capacity: 1500,
+    cpu: 50,
+    ram: 512,
+    color: '#f59e0b',
+    iconKey: 'python',
+  },
 };
 
 export const categoriesOrder: NodeCategory[] = ['infra', 'data', 'frontend', 'backend'];
@@ -767,8 +1000,14 @@ EOF
 ```ts
 import { describe, it, expect } from 'vitest';
 import {
-  createGraph, addNode, removeNode, moveNode, updateNode,
-  connect, removeEdge, updateEdge,
+  createGraph,
+  addNode,
+  removeNode,
+  moveNode,
+  updateNode,
+  connect,
+  removeEdge,
+  updateEdge,
 } from './graph';
 
 describe('graph', () => {
@@ -960,7 +1199,11 @@ export function removeEdge(g: Graph, id: string): Graph {
   return touch({ ...g, edges });
 }
 
-export function updateEdge(g: Graph, id: string, patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>): Graph {
+export function updateEdge(
+  g: Graph,
+  id: string,
+  patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>,
+): Graph {
   const e = g.edges[id];
   if (!e) return g;
   return touch({ ...g, edges: { ...g.edges, [id]: { ...e, ...patch } } });
@@ -1044,7 +1287,10 @@ describe('history', () => {
 
   it('respects capacity', () => {
     const h = createHistory<number>({ capacity: 2 });
-    h.push(1); h.push(2); h.push(3); h.push(4);
+    h.push(1);
+    h.push(2);
+    h.push(3);
+    h.push(4);
     expect(h.undo()).toBe(3);
     expect(h.undo()).toBeUndefined();
   });
@@ -1093,7 +1339,10 @@ export function createHistory<T>(opts: { capacity?: number } = {}): History<T> {
     },
     canUndo: () => past.length > 1,
     canRedo: () => future.length > 0,
-    clear() { past = []; future = []; },
+    clear() {
+      past = [];
+      future = [];
+    },
   };
 }
 
@@ -1276,7 +1525,10 @@ export function validateStatic(g: Graph): Issue[] {
       issues.push(issue('no-lb', 'warn', `${n.label} is scaled but has no LB upstream`, { nodeId: n.id }));
     }
 
-    if ((n.kind === 'gateway' || n.kind === 'server' || n.kind === 'microservice') && isReachableFromClient(g, incoming, n.id)) {
+    if (
+      (n.kind === 'gateway' || n.kind === 'server' || n.kind === 'microservice') &&
+      isReachableFromClient(g, incoming, n.id)
+    ) {
       if (!hasAuthBetweenClient(g, incoming, byId, n.id)) {
         issues.push(issue('no-auth', 'warn', `${n.label} lacks auth between client`, { nodeId: n.id }));
       }
@@ -1299,20 +1551,34 @@ export function validateRuntime(g: Graph, metrics: Record<string, NodeMetrics>):
     if (m.status === 'over' || m.status === 'fail') {
       const n = g.nodes[nid];
       if (!n) continue;
-      issues.push(issue('overload', m.status === 'fail' ? 'error' : 'warn', `${n.label} overloaded (${Math.round(m.loadPct * 100)}%)`, { nodeId: nid }));
+      issues.push(
+        issue(
+          'overload',
+          m.status === 'fail' ? 'error' : 'warn',
+          `${n.label} overloaded (${Math.round(m.loadPct * 100)}%)`,
+          { nodeId: nid },
+        ),
+      );
     }
     if (m.cascadeFromId) {
       const from = g.nodes[m.cascadeFromId];
       const to = g.nodes[nid];
       if (from && to) {
-        issues.push(issue('cascade', 'error', `${to.label} cascade failure from ${from.label}`, { nodeId: nid }));
+        issues.push(
+          issue('cascade', 'error', `${to.label} cascade failure from ${from.label}`, { nodeId: nid }),
+        );
       }
     }
   }
   return issues;
 }
 
-function issue(kind: Issue['kind'], severity: Issue['severity'], message: string, extra: { nodeId?: string; edgeId?: string } = {}): Issue {
+function issue(
+  kind: Issue['kind'],
+  severity: Issue['severity'],
+  message: string,
+  extra: { nodeId?: string; edgeId?: string } = {},
+): Issue {
   return { id: newId('iss'), kind, severity, message, ...extra };
 }
 
@@ -1328,14 +1594,24 @@ function buildOutgoing(g: Graph): Record<string, EdgeSpec[]> {
   return m;
 }
 
-function hasUpstreamKind(g: Graph, incoming: Record<string, EdgeSpec[]>, nid: string, kind: NodeKind): boolean {
+function hasUpstreamKind(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  nid: string,
+  kind: NodeKind,
+): boolean {
   for (const e of incoming[nid] ?? []) {
     if (g.nodes[e.from]?.kind === kind) return true;
   }
   return false;
 }
 
-function isReachableFromClient(g: Graph, incoming: Record<string, EdgeSpec[]>, nid: string, seen = new Set<string>()): boolean {
+function isReachableFromClient(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of incoming[nid] ?? []) {
@@ -1347,7 +1623,13 @@ function isReachableFromClient(g: Graph, incoming: Record<string, EdgeSpec[]>, n
   return false;
 }
 
-function hasAuthBetweenClient(g: Graph, incoming: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
+function hasAuthBetweenClient(
+  g: Graph,
+  incoming: Record<string, EdgeSpec[]>,
+  byId: Record<string, NodeSpec>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of incoming[nid] ?? []) {
@@ -1360,7 +1642,13 @@ function hasAuthBetweenClient(g: Graph, incoming: Record<string, EdgeSpec[]>, by
   return false;
 }
 
-function isConsumedByClient(g: Graph, outgoing: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
+function isConsumedByClient(
+  g: Graph,
+  outgoing: Record<string, EdgeSpec[]>,
+  byId: Record<string, NodeSpec>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of outgoing[nid] ?? []) {
@@ -1372,7 +1660,13 @@ function isConsumedByClient(g: Graph, outgoing: Record<string, EdgeSpec[]>, byId
   return false;
 }
 
-function hasCdnBetween(g: Graph, outgoing: Record<string, EdgeSpec[]>, byId: Record<string, NodeSpec>, nid: string, seen = new Set<string>()): boolean {
+function hasCdnBetween(
+  g: Graph,
+  outgoing: Record<string, EdgeSpec[]>,
+  byId: Record<string, NodeSpec>,
+  nid: string,
+  seen = new Set<string>(),
+): boolean {
   if (seen.has(nid)) return false;
   seen.add(nid);
   for (const e of outgoing[nid] ?? []) {
@@ -1493,9 +1787,9 @@ Expected: FAIL.
 import type { Graph, NodeMetrics, NodeStatus } from './types';
 
 interface SimOpts {
-  multiplier: number;       // global traffic multiplier
-  maxPasses?: number;       // relaxation cap
-  epsilon?: number;         // convergence threshold on loadPct
+  multiplier: number; // global traffic multiplier
+  maxPasses?: number; // relaxation cap
+  epsilon?: number; // convergence threshold on loadPct
 }
 
 export interface SimResult {
@@ -1529,7 +1823,7 @@ export function simulate(g: Graph, opts: SimOpts): SimResult {
       let incoming = 0;
       for (const eid of incomingByNode[n.id] ?? []) {
         const e = g.edges[eid]!;
-        incoming += (e.rps * opts.multiplier) + (overflowInject[eid] ?? 0);
+        incoming += e.rps * opts.multiplier + (overflowInject[eid] ?? 0);
       }
       loads[n.id] = incoming;
       const effectiveCapacity = Math.max(1, n.capacity * n.instances);
@@ -1562,9 +1856,7 @@ export function simulate(g: Graph, opts: SimOpts): SimResult {
     const effectiveCapacity = Math.max(1, n.capacity * n.instances);
     const loadPct = (loads[n.id] ?? 0) / effectiveCapacity;
     const status: NodeStatus =
-      loadPct < 0.7 ? 'ok' :
-      loadPct < 0.9 ? 'warn' :
-      loadPct < 1.1 ? 'over' : 'fail';
+      loadPct < 0.7 ? 'ok' : loadPct < 0.9 ? 'warn' : loadPct < 1.1 ? 'over' : 'fail';
     const rec: NodeMetrics = { loadPct, status };
     if (cascadeFrom[n.id]) rec.cascadeFromId = cascadeFrom[n.id];
     metrics[n.id] = rec;
@@ -1810,13 +2102,17 @@ export async function importGraph(file: File): Promise<Graph> {
 function isGraph(v: unknown): v is Graph {
   if (!v || typeof v !== 'object') return false;
   const g = v as Partial<Graph>;
-  return typeof g.id === 'string'
-    && typeof g.name === 'string'
-    && typeof g.createdAt === 'number'
-    && typeof g.updatedAt === 'number'
-    && !!g.nodes && typeof g.nodes === 'object'
-    && !!g.edges && typeof g.edges === 'object'
-    && !!g.viewport;
+  return (
+    typeof g.id === 'string' &&
+    typeof g.name === 'string' &&
+    typeof g.createdAt === 'number' &&
+    typeof g.updatedAt === 'number' &&
+    !!g.nodes &&
+    typeof g.nodes === 'object' &&
+    !!g.edges &&
+    typeof g.edges === 'object' &&
+    !!g.viewport
+  );
 }
 ```
 
@@ -1887,8 +2183,15 @@ Expected: FAIL.
 - [ ] **Step 10.3: Write `src/render/iso.ts`**
 
 ```ts
-export interface WorldPt { x: number; y: number; z?: number }
-export interface ScreenPt { sx: number; sy: number }
+export interface WorldPt {
+  x: number;
+  y: number;
+  z?: number;
+}
+export interface ScreenPt {
+  sx: number;
+  sy: number;
+}
 
 const DEFAULT_ANGLE = Math.PI / 6;
 const DEFAULT_Y_SCALE = 0.6;
@@ -1991,7 +2294,16 @@ EOF
 - [ ] **Step 11.1: Write `src/stores/graph.svelte.ts`**
 
 ```ts
-import { createGraph, addNode as addNodeFn, removeNode as removeNodeFn, moveNode as moveNodeFn, updateNode as updateNodeFn, connect as connectFn, removeEdge as removeEdgeFn, updateEdge as updateEdgeFn } from '$domain/graph';
+import {
+  createGraph,
+  addNode as addNodeFn,
+  removeNode as removeNodeFn,
+  moveNode as moveNodeFn,
+  updateNode as updateNodeFn,
+  connect as connectFn,
+  removeEdge as removeEdgeFn,
+  updateEdge as updateEdgeFn,
+} from '$domain/graph';
 import { createHistory } from '$domain/history';
 import type { EdgeSpec, Graph, NodeKind, NodeSpec, Port } from '$domain/types';
 
@@ -2015,24 +2327,46 @@ class GraphStore {
     this.apply(graph);
     return id;
   }
-  removeNode(id: string) { this.apply(removeNodeFn(this.graph, id)); }
-  moveNode(id: string, pos: { x: number; y: number }) { this.apply(moveNodeFn(this.graph, id, pos)); }
-  updateNode(id: string, patch: Partial<Omit<NodeSpec, 'id' | 'kind'>>) { this.apply(updateNodeFn(this.graph, id, patch)); }
+  removeNode(id: string) {
+    this.apply(removeNodeFn(this.graph, id));
+  }
+  moveNode(id: string, pos: { x: number; y: number }) {
+    this.apply(moveNodeFn(this.graph, id, pos));
+  }
+  updateNode(id: string, patch: Partial<Omit<NodeSpec, 'id' | 'kind'>>) {
+    this.apply(updateNodeFn(this.graph, id, patch));
+  }
 
   connect(input: { from: string; to: string; fromPort?: Port; toPort?: Port }): string {
     const { graph, id } = connectFn(this.graph, input);
     this.apply(graph);
     return id;
   }
-  removeEdge(id: string) { this.apply(removeEdgeFn(this.graph, id)); }
-  updateEdge(id: string, patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>) { this.apply(updateEdgeFn(this.graph, id, patch)); }
+  removeEdge(id: string) {
+    this.apply(removeEdgeFn(this.graph, id));
+  }
+  updateEdge(id: string, patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>) {
+    this.apply(updateEdgeFn(this.graph, id, patch));
+  }
 
-  setViewport(v: Graph['viewport']) { this.apply({ ...this.graph, viewport: v }); }
+  setViewport(v: Graph['viewport']) {
+    this.apply({ ...this.graph, viewport: v });
+  }
 
-  undo() { const p = this.history.undo(); if (p) this.graph = p; }
-  redo() { const n = this.history.redo(); if (n) this.graph = n; }
-  canUndo() { return this.history.canUndo(); }
-  canRedo() { return this.history.canRedo(); }
+  undo() {
+    const p = this.history.undo();
+    if (p) this.graph = p;
+  }
+  redo() {
+    const n = this.history.redo();
+    if (n) this.graph = n;
+  }
+  canUndo() {
+    return this.history.canUndo();
+  }
+  canRedo() {
+    return this.history.canRedo();
+  }
 }
 
 export const graphStore = new GraphStore();
@@ -2062,7 +2396,7 @@ class SimStore {
     this.lastTickAt = performance.now();
     const loop = (now: number) => {
       if (!this.running) return;
-      const interval = (1000 / 60) / this.speed;
+      const interval = 1000 / 60 / this.speed;
       if (now - this.lastTickAt >= interval) {
         this.doTick();
         this.lastTickAt = now;
@@ -2080,10 +2414,17 @@ class SimStore {
     }
   }
 
-  toggle() { this.running ? this.stop() : this.start(); }
+  toggle() {
+    this.running ? this.stop() : this.start();
+  }
 
-  setSpeed(v: number) { this.speed = Math.max(0.25, Math.min(4, v)); }
-  setMultiplier(v: number) { this.multiplier = Math.max(0, v); this.computeOnce(); }
+  setSpeed(v: number) {
+    this.speed = Math.max(0.25, Math.min(4, v));
+  }
+  setMultiplier(v: number) {
+    this.multiplier = Math.max(0, v);
+    this.computeOnce();
+  }
 
   computeOnce() {
     const r: SimResult = simulate(graphStore.graph, { multiplier: this.multiplier });
@@ -2115,13 +2456,28 @@ class UiStore {
   zoom = $state(1);
   pan = $state({ x: 0, y: 0 });
 
-  goto(s: Screen) { this.screen = s; }
-  selectNode(id: string | null) { this.selectedNodeId = id; this.selectedEdgeId = null; }
-  selectEdge(id: string | null) { this.selectedEdgeId = id; this.selectedNodeId = null; }
-  clearSelection() { this.selectedNodeId = null; this.selectedEdgeId = null; }
+  goto(s: Screen) {
+    this.screen = s;
+  }
+  selectNode(id: string | null) {
+    this.selectedNodeId = id;
+    this.selectedEdgeId = null;
+  }
+  selectEdge(id: string | null) {
+    this.selectedEdgeId = id;
+    this.selectedNodeId = null;
+  }
+  clearSelection() {
+    this.selectedNodeId = null;
+    this.selectedEdgeId = null;
+  }
 
-  setZoom(z: number) { this.zoom = Math.max(0.25, Math.min(3, z)); }
-  setPan(p: { x: number; y: number }) { this.pan = p; }
+  setZoom(z: number) {
+    this.zoom = Math.max(0.25, Math.min(3, z));
+  }
+  setPan(p: { x: number; y: number }) {
+    this.pan = p;
+  }
 }
 
 export const uiStore = new UiStore();
@@ -2141,14 +2497,16 @@ const ACCENT_MAP: Record<AccentName, string> = {
 
 class TweaksStore {
   accent = $state<AccentName>('blue');
-  isoAngle = $state(30);      // degrees
-  density = $state(100);      // %
+  isoAngle = $state(30); // degrees
+  density = $state(100); // %
   trafficStyle = $state<'dots' | 'dashes'>('dots');
   grid = $state<'iso' | 'none'>('iso');
   scanlines = $state(false);
   shake = $state(true);
 
-  get accentColor(): string { return ACCENT_MAP[this.accent]; }
+  get accentColor(): string {
+    return ACCENT_MAP[this.accent];
+  }
 
   apply() {
     const root = document.documentElement;
@@ -3824,8 +4182,12 @@ test('create → add nodes → connect → simulate → report', async ({ page }
   const dropClientAt = { x: sceneBox.x + 200, y: sceneBox.y + sceneBox.height / 2 };
   const dropServerAt = { x: sceneBox.x + 500, y: sceneBox.y + sceneBox.height / 2 };
 
-  await paletteClient.dragTo(sceneWrap, { targetPosition: { x: dropClientAt.x - sceneBox.x, y: dropClientAt.y - sceneBox.y } });
-  await paletteServer.dragTo(sceneWrap, { targetPosition: { x: dropServerAt.x - sceneBox.x, y: dropServerAt.y - sceneBox.y } });
+  await paletteClient.dragTo(sceneWrap, {
+    targetPosition: { x: dropClientAt.x - sceneBox.x, y: dropClientAt.y - sceneBox.y },
+  });
+  await paletteServer.dragTo(sceneWrap, {
+    targetPosition: { x: dropServerAt.x - sceneBox.x, y: dropServerAt.y - sceneBox.y },
+  });
 
   await expect(page.locator('.node-wrap')).toHaveCount(2);
 
@@ -3916,24 +4278,24 @@ EOF
 
 **Spec coverage:**
 
-| Spec section | Covered by task |
-|---|---|
-| §4 Stack | Task 1 |
-| §5 Architecture + folder layout | Task 1 + every subsequent task |
-| §6 Domain model | Tasks 3, 4, 5 |
-| §7.1 Studio | Task 15 |
-| §7.2 Canvas (palette/inspector/toolbar/connect-drag) | Task 16 |
-| §7.3 Simulate | Task 17 |
-| §7.4 Report | Task 18 |
-| §8 Simulation engine | Task 8 |
-| §9 Error detection | Task 7 |
-| §10 Persistence (IDB + export/import) | Task 9 |
-| §11 Render layer | Tasks 10, 13, 14 |
-| §12 State management | Task 11 |
-| §13 Undo/redo | Task 6 + Task 11 (wiring) + Task 19 (shortcut) |
-| §14 Theme | Task 2 + Task 13 |
-| §15 Testing | Tasks 4, 5, 6, 7, 8, 9, 10, 20 |
-| §16 Quality gates | Task 1 (`yarn check`) + Task 21 (CI) |
+| Spec section                                         | Covered by task                                |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| §4 Stack                                             | Task 1                                         |
+| §5 Architecture + folder layout                      | Task 1 + every subsequent task                 |
+| §6 Domain model                                      | Tasks 3, 4, 5                                  |
+| §7.1 Studio                                          | Task 15                                        |
+| §7.2 Canvas (palette/inspector/toolbar/connect-drag) | Task 16                                        |
+| §7.3 Simulate                                        | Task 17                                        |
+| §7.4 Report                                          | Task 18                                        |
+| §8 Simulation engine                                 | Task 8                                         |
+| §9 Error detection                                   | Task 7                                         |
+| §10 Persistence (IDB + export/import)                | Task 9                                         |
+| §11 Render layer                                     | Tasks 10, 13, 14                               |
+| §12 State management                                 | Task 11                                        |
+| §13 Undo/redo                                        | Task 6 + Task 11 (wiring) + Task 19 (shortcut) |
+| §14 Theme                                            | Task 2 + Task 13                               |
+| §15 Testing                                          | Tasks 4, 5, 6, 7, 8, 9, 10, 20                 |
+| §16 Quality gates                                    | Task 1 (`yarn check`) + Task 21 (CI)           |
 
 All spec sections have implementing tasks.
 

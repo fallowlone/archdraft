@@ -10,7 +10,7 @@ export function downloadGraph(g: Graph): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${g.name.replace(/[^\w\-]+/g, '_')}.archdraft.json`;
+  a.download = `${g.name.replace(/[^\w-]+/g, '_')}.archdraft.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -27,11 +27,15 @@ export async function importGraph(file: File): Promise<Graph> {
 function isGraph(v: unknown): v is Graph {
   if (!v || typeof v !== 'object') return false;
   const g = v as Partial<Graph>;
-  return typeof g.id === 'string'
-    && typeof g.name === 'string'
-    && typeof g.createdAt === 'number'
-    && typeof g.updatedAt === 'number'
-    && !!g.nodes && typeof g.nodes === 'object'
-    && !!g.edges && typeof g.edges === 'object'
-    && !!g.viewport;
+  return (
+    typeof g.id === 'string' &&
+    typeof g.name === 'string' &&
+    typeof g.createdAt === 'number' &&
+    typeof g.updatedAt === 'number' &&
+    !!g.nodes &&
+    typeof g.nodes === 'object' &&
+    !!g.edges &&
+    typeof g.edges === 'object' &&
+    !!g.viewport
+  );
 }

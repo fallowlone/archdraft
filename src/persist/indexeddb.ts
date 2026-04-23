@@ -1,4 +1,4 @@
-import { openDB, type IDBPDatabase, deleteDB } from 'idb';
+import { openDB, type IDBPDatabase } from 'idb';
 import type { Graph } from '$domain/types';
 import { newId } from '$domain/ids';
 import type { GraphMeta, Repo } from './repo';

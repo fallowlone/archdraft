@@ -29,7 +29,7 @@ Add two ways to create edges between nodes and two ways to delete them. Matches 
 
 1. Hover or select a node. Four port handles appear at N/E/S/W relative to the iso-projected center.
 2. `mousedown` on a port starts a drag: Scene tracks cursor, a temp cubic bezier follows from port to cursor.
-3. While dragging, all *other* nodes render their own port handles (even without hover) so the user can pick an explicit target port.
+3. While dragging, all _other_ nodes render their own port handles (even without hover) so the user can pick an explicit target port.
 4. Hovering a valid target node highlights it (green glow); self-target and duplicate-edge target highlight red.
 5. `mouseup` over a target port → `graphStore.connect({ from, to, fromPort, toPort })`, temp bezier disappears, new edge renders at the next commit.
 6. `mouseup` off any node, or `Esc`, cancels.

@@ -101,7 +101,11 @@ export function removeEdge(g: Graph, id: string): Graph {
   return touch({ ...g, edges });
 }
 
-export function updateEdge(g: Graph, id: string, patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>): Graph {
+export function updateEdge(
+  g: Graph,
+  id: string,
+  patch: Partial<Omit<EdgeSpec, 'id' | 'from' | 'to'>>,
+): Graph {
   const e = g.edges[id];
   if (!e) return g;
   return touch({ ...g, edges: { ...g.edges, [id]: { ...e, ...patch } } });

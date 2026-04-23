@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createGraph, addNode, removeNode, moveNode, updateNode,
-  connect, removeEdge, updateEdge,
+  createGraph,
+  addNode,
+  removeNode,
+  moveNode,
+  updateNode,
+  connect,
+  removeEdge,
+  updateEdge,
 } from './graph';
 
 describe('graph', () => {

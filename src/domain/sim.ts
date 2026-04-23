@@ -37,7 +37,7 @@ export function simulate(g: Graph, opts: SimOpts): SimResult {
       let incoming = 0;
       for (const eid of incomingByNode[n.id] ?? []) {
         const e = g.edges[eid]!;
-        incoming += (e.rps * opts.multiplier) + (overflowInject[eid] ?? 0);
+        incoming += e.rps * opts.multiplier + (overflowInject[eid] ?? 0);
       }
       loads[n.id] = incoming;
       const effectiveCapacity = Math.max(1, n.capacity * n.instances);
@@ -70,9 +70,7 @@ export function simulate(g: Graph, opts: SimOpts): SimResult {
     const effectiveCapacity = Math.max(1, n.capacity * n.instances);
     const loadPct = (loads[n.id] ?? 0) / effectiveCapacity;
     const status: NodeStatus =
-      loadPct < 0.7 ? 'ok' :
-      loadPct < 0.9 ? 'warn' :
-      loadPct < 1.1 ? 'over' : 'fail';
+      loadPct < 0.7 ? 'ok' : loadPct < 0.9 ? 'warn' : loadPct < 1.1 ? 'over' : 'fail';
     const rec: NodeMetrics = { loadPct, status };
     const cascadeId = cascadeFrom[n.id];
     if (cascadeId) rec.cascadeFromId = cascadeId;

@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
 
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [react()],
   resolve: {
     alias: {
       $domain: path.resolve(__dirname, 'src/domain'),
@@ -13,6 +13,20 @@ export default defineConfig({
       $features: path.resolve(__dirname, 'src/features'),
       $ui: path.resolve(__dirname, 'src/ui'),
       $styles: path.resolve(__dirname, 'src/styles'),
+      $lib: path.resolve(__dirname, 'src/lib'),
+    },
+  },
+  build: {
+    target: 'es2022',
+    cssCodeSplit: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          zustand: ['zustand'],
+          idb: ['idb'],
+        },
+      },
     },
   },
   server: { port: 5173, strictPort: true },
