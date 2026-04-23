@@ -115,9 +115,12 @@ export function Inspector() {
         <h5>Add connection</h5>
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
           <button
+            type="button"
             className={`btn sm ${isPointClickArmed ? 'primary' : ''}`}
             style={{ flex: 1 }}
-            onClick={() => {
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               if (isPointClickArmed) {
                 clearConnectFrom();
               } else {
