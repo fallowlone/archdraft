@@ -19,3 +19,6 @@ build/
 # MemPalace per-project files (issue #185)
 mempalace.yaml
 entities.json
+
+# superpowers brainstorming mockups
+.superpowers/
