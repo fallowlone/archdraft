@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { NodeKind, NodeSpec, Port } from '$domain/types';
 import { project, unproject } from './iso2d';
+import { isBackgroundTarget } from './canvasInput';
 import { SceneNode, type ConnectStatus } from './SceneNode';
 import { ParticleLayer } from './ParticleLayer';
 import { ConnectOverlay } from './ConnectOverlay';
@@ -129,8 +130,17 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
   const onBgMouseDown = useCallback(
     (e: React.MouseEvent) => {
       if (e.button !== 0) return;
-      if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('grid')) return;
+      if (!isBackgroundTarget(e.target)) return;
+
+      // 1. Always clear selection on a blank click.
       clearSelection();
+      // 2. Also exit connect-mode if armed.
+      if (useUiStore.getState().connectFromId) {
+        useUiStore.getState().clearConnectFrom();
+        pushToast('Cancelled', 'warn');
+      }
+
+      // 3. Start pan (existing behavior preserved for now; pan/marquee split comes in Task 7+).
       panRef.current = { mx: e.clientX, my: e.clientY, cx: camera.x, cy: camera.y };
       const onMove = (ev: MouseEvent) => {
         const pr = panRef.current;
@@ -145,7 +155,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     },
-    [camera.x, camera.y, clearSelection, setCamera],
+    [camera.x, camera.y, clearSelection, setCamera, pushToast],
   );
 
   // ---- palette DnD ----
