@@ -9,7 +9,7 @@ function el(html: string): Element {
 }
 
 describe('isBackgroundTarget', () => {
-  it('returns true for null / non-element', () => {
+  it('returns false for null / non-element', () => {
     expect(isBackgroundTarget(null)).toBe(false);
     expect(isBackgroundTarget({} as EventTarget)).toBe(false);
   });
