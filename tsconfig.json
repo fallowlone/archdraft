@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowJs": false,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "jsx": "preserve",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "$domain/*": ["src/domain/*"],
+      "$persist/*": ["src/persist/*"],
+      "$render/*": ["src/render/*"],
+      "$stores/*": ["src/stores/*"],
+      "$features/*": ["src/features/*"],
+      "$ui/*": ["src/ui/*"],
+      "$styles/*": ["src/styles/*"]
+    },
+    "types": ["svelte", "vite/client"]
+  },
+  "include": ["src/**/*", "tests/**/*"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
