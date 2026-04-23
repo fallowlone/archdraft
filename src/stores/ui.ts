@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type Screen = 'studio' | 'canvas' | 'simulate' | 'report';
+export type Screen = 'studio' | 'canvas' | 'simulate' | 'report' | 'detail';
 export type Tool = 'select' | 'pan' | 'connect';
 
 interface UiState {
@@ -10,6 +10,7 @@ interface UiState {
   selectedNodeIds: string[];
   selectedEdgeId: string | null;
   selectedGroupId: string | null;
+  detailNodeId: string | null;
   hoveredNodeId: string | null;
   camera: { x: number; y: number; zoom: number };
   showHeat: boolean;
@@ -31,6 +32,8 @@ interface UiState {
   toggle3DBars: () => void;
   setConnectFrom: (id: string | null) => void;
   clearConnectFrom: () => void;
+  openDetail: (nodeId: string) => void;
+  closeDetail: () => void;
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
@@ -40,6 +43,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   selectedNodeIds: [],
   selectedEdgeId: null,
   selectedGroupId: null,
+  detailNodeId: null,
   hoveredNodeId: null,
   camera: { x: 0, y: 0, zoom: 0.85 },
   showHeat: false,
@@ -120,5 +124,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   clearConnectFrom() {
     set({ connectFromId: null });
+  },
+  openDetail(nodeId) {
+    set({ detailNodeId: nodeId, screen: 'detail' });
+  },
+  closeDetail() {
+    set({ detailNodeId: null, screen: 'canvas' });
   },
 }));

@@ -116,6 +116,10 @@ export const SceneNode = memo(function SceneNode({
       onMouseDown={onMouseDown}
       onMouseUp={() => onNodeMouseUp?.(node.id)}
       onClick={(e) => onNodeClick?.(node.id, e)}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        useUiStore.getState().openDetail(node.id);
+      }}
     >
       {simRunning && load > 0.2 && (
         <div

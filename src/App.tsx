@@ -17,6 +17,7 @@ const CanvasScreen = lazy(() =>
   import('$features/canvas/CanvasScreen').then((m) => ({ default: m.CanvasScreen })),
 );
 const Report = lazy(() => import('$features/report/Report').then((m) => ({ default: m.Report })));
+const DetailView = lazy(() => import('$features/detail/DetailView').then((m) => ({ default: m.DetailView })));
 
 export function App() {
   const screen = useUiStore((s) => s.screen);
@@ -105,6 +106,8 @@ export function App() {
         return <CanvasScreen sim={screen === 'simulate'} />;
       case 'report':
         return <Report onBack={() => goto('studio')} onOpenCanvas={() => goto('canvas')} />;
+      case 'detail':
+        return <DetailView />;
     }
   }, [screen, goto]);
 

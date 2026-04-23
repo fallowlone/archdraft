@@ -9,6 +9,10 @@ const NAV: { key: Screen; label: string }[] = [
   { key: 'report', label: 'Report' },
 ];
 
+function isNavScreen(s: Screen): boolean {
+  return s !== 'detail';
+}
+
 export function Topbar() {
   const screen = useUiStore((s) => s.screen);
   const goto = useUiStore((s) => s.goto);
@@ -43,6 +47,11 @@ export function Topbar() {
             {n.label}
           </button>
         ))}
+        {!isNavScreen(screen) && (
+          <button className="active" onClick={() => goto('canvas')} title="Return to canvas">
+            ← Detail
+          </button>
+        )}
       </div>
 
       <div className="spacer" />
