@@ -39,6 +39,24 @@ body,
   inset: 0;
   pointer-events: none;
   z-index: 5;
+  /* promote canvas to its own GPU layer; avoids repaint cascading into sibling nodes */
+  transform: translateZ(0);
+  will-change: transform;
+  contain: strict;
+}
+
+/* The transformed scene container gets its own compositing layer so pan/zoom does not
+   force layout of the flat DOM tree behind it. */
+.scene {
+  will-change: transform;
+  contain: layout paint;
+}
+
+/* Each node is an independent compositing island — dragging one doesn't repaint others. */
+.node-2d5,
+.group-node {
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
 /* --- edge creation / port handles --- */

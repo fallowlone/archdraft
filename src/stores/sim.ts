@@ -10,8 +10,6 @@ interface SimState {
   tick: number;
   metrics: Record<string, NodeMetrics>;
   overloadedEdges: Set<string>;
-  _rafId: number | null;
-  _lastTickAt: number;
 
   start: () => void;
   stop: () => void;
@@ -21,6 +19,34 @@ interface SimState {
   computeOnce: () => void;
 }
 
+// Module-level RAF bookkeeping — not in store state so the ~60Hz tick doesn't
+// trigger downstream subscriber re-renders (only the public metrics/tick/running do).
+let rafId: number | null = null;
+let lastTickAt = 0;
+
+function scheduleTick(get: () => SimState, set: (p: Partial<SimState>) => void) {
+  const loop = (now: number) => {
+    const state = get();
+    if (!state.running) {
+      rafId = null;
+      return;
+    }
+    const interval = 1000 / 60 / state.speed;
+    if (now - lastTickAt >= interval) {
+      const g = useGraphStore.getState().graph;
+      const r: SimResult = simulate(g, { multiplier: state.multiplier });
+      lastTickAt = now;
+      set({
+        tick: state.tick + 1,
+        metrics: r.metrics,
+        overloadedEdges: r.overloadedEdges,
+      });
+    }
+    rafId = requestAnimationFrame(loop);
+  };
+  rafId = requestAnimationFrame(loop);
+}
+
 export const useSimStore = create<SimState>((set, get) => ({
   running: false,
   speed: 1,
@@ -28,34 +54,17 @@ export const useSimStore = create<SimState>((set, get) => ({
   tick: 0,
   metrics: {},
   overloadedEdges: new Set(),
-  _rafId: null,
-  _lastTickAt: 0,
 
   start() {
     if (get().running) return;
-    set({ running: true, _lastTickAt: performance.now() });
-    const loop = (now: number) => {
-      const state = get();
-      if (!state.running) return;
-      const interval = 1000 / 60 / state.speed;
-      if (now - state._lastTickAt >= interval) {
-        const g = useGraphStore.getState().graph;
-        const r: SimResult = simulate(g, { multiplier: state.multiplier });
-        set({
-          tick: state.tick + 1,
-          metrics: r.metrics,
-          overloadedEdges: r.overloadedEdges,
-          _lastTickAt: now,
-        });
-      }
-      set({ _rafId: requestAnimationFrame(loop) });
-    };
-    set({ _rafId: requestAnimationFrame(loop) });
+    set({ running: true });
+    lastTickAt = performance.now();
+    scheduleTick(get, (p) => set(p));
   },
   stop() {
-    const id = get()._rafId;
-    if (id != null) cancelAnimationFrame(id);
-    set({ running: false, _rafId: null });
+    if (rafId != null) cancelAnimationFrame(rafId);
+    rafId = null;
+    set({ running: false });
   },
   toggle() {
     if (get().running) get().stop();

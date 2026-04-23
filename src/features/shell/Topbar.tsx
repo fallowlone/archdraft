@@ -1,6 +1,7 @@
 import { useGraphStore } from '$stores/graph';
 import { useSimStore } from '$stores/sim';
 import { useUiStore, type Screen } from '$stores/ui';
+import { preloadScreen } from '$lib/preload';
 
 const NAV: { key: Screen; label: string }[] = [
   { key: 'studio', label: 'Studio' },
@@ -43,7 +44,13 @@ export function Topbar() {
 
       <div className="nav">
         {NAV.map((n) => (
-          <button key={n.key} className={screen === n.key ? 'active' : ''} onClick={() => goto(n.key)}>
+          <button
+            key={n.key}
+            className={screen === n.key ? 'active' : ''}
+            onClick={() => goto(n.key)}
+            onMouseEnter={() => preloadScreen(n.key)}
+            onFocus={() => preloadScreen(n.key)}
+          >
             {n.label}
           </button>
         ))}

@@ -18,8 +18,10 @@ interface Particle {
 }
 
 /**
- * Canvas-2D particle renderer. DOM stays flat — we paint particles inside one canvas,
- * advancing them on each RAF tick. Keeps 400+ simultaneous particles cheap.
+ * Canvas-2D particle renderer. Mutable inputs (edges/nodes/load/speed/multiplier) live in refs
+ * so the RAF loop is created once per mount and survives the ~60Hz parent re-renders caused by
+ * sim metrics updates. Without this, a deps array including those inputs cancels and recreates
+ * the loop every tick — producing zero particles under load.
  */
 export const ParticleLayer = memo(function ParticleLayer({
   nodes,
@@ -35,6 +37,21 @@ export const ParticleLayer = memo(function ParticleLayer({
   const particlesRef = useRef<Record<string, Particle[]>>({});
   const rafRef = useRef<number | null>(null);
   const lastRef = useRef(performance.now());
+
+  // Mirror props into refs so the RAF loop reads the freshest values without re-subscribing.
+  const nodesRef = useRef(nodes);
+  const edgesRef = useRef(edges);
+  const speedRef = useRef(speed);
+  const loadRef = useRef(loadByNode);
+  const multRef = useRef(loadMultiplier);
+  const sizeRef = useRef({ w: sceneW, h: sceneH });
+
+  nodesRef.current = nodes;
+  edgesRef.current = edges;
+  speedRef.current = speed;
+  loadRef.current = loadByNode;
+  multRef.current = loadMultiplier;
+  sizeRef.current = { w: sceneW, h: sceneH };
 
   useEffect(() => {
     if (!running) {
@@ -52,35 +69,42 @@ export const ParticleLayer = memo(function ParticleLayer({
       const dt = Math.min(0.05, (now - lastRef.current) / 1000);
       lastRef.current = now;
 
+      const edges = edgesRef.current;
+      const nodes = nodesRef.current;
+      const loadByNode = loadRef.current;
+      const loadMultiplier = multRef.current;
+      const speed = speedRef.current;
+      const { w, h } = sizeRef.current;
+
       // Advance + spawn
-      for (const e of edges) {
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i]!;
         const a = nodes[e.from];
         const b = nodes[e.to];
         if (!a || !b) continue;
         const arr = (particlesRef.current[e.id] ||= []);
-        for (let i = arr.length - 1; i >= 0; i--) {
-          arr[i]!.t += dt * 0.6 * speed;
-          if (arr[i]!.t >= 1) arr.splice(i, 1);
+        for (let j = arr.length - 1; j >= 0; j--) {
+          arr[j]!.t += dt * 0.6 * speed;
+          if (arr[j]!.t >= 1) arr.splice(j, 1);
         }
         const aLoad = loadByNode[a.id] ?? 0.3;
         const spawnRate = Math.max(0.2, aLoad) * loadMultiplier * 6 * speed;
         if (Math.random() < spawnRate * dt) arr.push({ t: 0 });
       }
 
-      // Paint
-      const dpr = window.devicePixelRatio || 1;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         rafRef.current = requestAnimationFrame(loop);
         return;
       }
-      // The canvas sits at scene origin: translate so (0,0) is middle of logical scene
+      const dpr = window.devicePixelRatio || 1;
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, sceneW, sceneH);
-      ctx.translate(sceneW / 2, sceneH / 2);
+      ctx.clearRect(0, 0, w, h);
+      ctx.translate(w / 2, h / 2);
 
-      for (const e of edges) {
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i]!;
         const a = nodes[e.from];
         const b = nodes[e.to];
         if (!a || !b) continue;
@@ -97,10 +121,11 @@ export const ParticleLayer = memo(function ParticleLayer({
         const color = isHot ? '#ef4444' : '#3b82f6';
 
         const arr = particlesRef.current[e.id] ?? [];
-        for (const p of arr) {
-          const t = p.t;
-          const x = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * mx + t * t * bx;
-          const y = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * my + t * t * by;
+        for (let p = 0; p < arr.length; p++) {
+          const t = arr[p]!.t;
+          const omt = 1 - t;
+          const x = omt * omt * ax + 2 * omt * t * mx + t * t * bx;
+          const y = omt * omt * ay + 2 * omt * t * my + t * t * by;
           ctx.beginPath();
           ctx.fillStyle = color;
           ctx.globalAlpha = 0.25;
@@ -124,7 +149,7 @@ export const ParticleLayer = memo(function ParticleLayer({
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [running, speed, edges, nodes, loadByNode, loadMultiplier, sceneW, sceneH]);
+  }, [running]);
 
   // HiDPI sizing
   useEffect(() => {
@@ -136,6 +161,14 @@ export const ParticleLayer = memo(function ParticleLayer({
     canvas.style.width = `${sceneW}px`;
     canvas.style.height = `${sceneH}px`;
   }, [sceneW, sceneH]);
+
+  // Clean up stale particle buckets when edges disappear (O(edges) not O(freq))
+  useEffect(() => {
+    const live = new Set(edges.map((e) => e.id));
+    for (const key of Object.keys(particlesRef.current)) {
+      if (!live.has(key)) delete particlesRef.current[key];
+    }
+  }, [edges]);
 
   return (
     <canvas

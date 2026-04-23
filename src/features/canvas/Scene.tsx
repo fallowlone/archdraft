@@ -29,10 +29,9 @@ type DragConn = {
 } | null;
 
 export function Scene({ simForcedOn, highlightChain }: Props) {
-  const graph = useGraphStore((s) => s.graph);
-  const nodesMap = graph.nodes;
-  const edgesMap = graph.edges;
-  const groupsMap = graph.groups;
+  const nodesMap = useGraphStore((s) => s.graph.nodes);
+  const edgesMap = useGraphStore((s) => s.graph.edges);
+  const groupsMap = useGraphStore((s) => s.graph.groups);
   const selected = useUiStore((s) => s.selectedNodeId);
   const selectedIds = useUiStore((s) => s.selectedNodeIds);
   const selectedEdge = useUiStore((s) => s.selectedEdgeId);
@@ -63,25 +62,58 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
   const nodes = useMemo(() => Object.values(nodesMap), [nodesMap]);
   const edges = useMemo(() => Object.values(edgesMap), [edgesMap]);
   const groups = useMemo(() => Object.values(groupsMap), [groupsMap]);
-  const visibleNodes = useMemo(() => nodes.filter((n) => !isHiddenByGroup(graph, n)), [nodes, graph]);
+
+  // Stable "partial Graph" view for domain group helpers that only read nodes+groups.
+  // Lets effectiveNodePos/isHiddenByGroup run without depending on whole graph reference.
+  const groupView = useMemo(
+    () =>
+      ({
+        nodes: nodesMap,
+        groups: groupsMap,
+      }) as unknown as import('$domain/types').Graph,
+    [nodesMap, groupsMap],
+  );
+
+  const visibleNodes = useMemo(() => nodes.filter((n) => !isHiddenByGroup(groupView, n)), [nodes, groupView]);
   const loadByNode = useMemo(() => {
     const m: Record<string, number> = {};
     for (const n of nodes) m[n.id] = metrics[n.id]?.loadPct ?? 0;
     return m;
   }, [nodes, metrics]);
 
-  // node positions for edge routing (respect collapsed groups)
-  const effectivePos = useCallback((n: NodeSpec) => effectiveNodePos(graph, n), [graph]);
-
-  // Particle layer consumes a nodes map with effective positions so particles follow the same route as edges.
-  const particleNodes = useMemo(() => {
+  // Effective (post-group) positions — does NOT depend on metrics, so unchanged during sim ticks.
+  const effectiveNodeMap = useMemo(() => {
     const m: Record<string, NodeSpec> = {};
     for (const n of nodes) {
-      const pos = effectiveNodePos(graph, n);
+      const pos = effectiveNodePos(groupView, n);
       m[n.id] = pos === n.pos ? n : { ...n, pos };
     }
     return m;
-  }, [nodes, graph]);
+  }, [nodes, groupView]);
+
+  // Edge endpoint + control-point cache. Rebuilds only when structure/positions change, not on metrics.
+  const edgeGeo = useMemo(() => {
+    const m = new Map<
+      string,
+      { ax: number; ay: number; bx: number; by: number; mx: number; my: number; d: string }
+    >();
+    for (let i = 0; i < edges.length; i++) {
+      const e = edges[i]!;
+      const a = effectiveNodeMap[e.from];
+      const b = effectiveNodeMap[e.to];
+      if (!a || !b) continue;
+      const pa = project(a.pos.x, a.pos.y);
+      const pb = project(b.pos.x, b.pos.y);
+      const ax = pa.sx;
+      const ay = pa.sy - 20;
+      const bx = pb.sx;
+      const by = pb.sy - 20;
+      const mx = (ax + bx) / 2;
+      const my = (ay + by) / 2 - Math.abs(bx - ax) * 0.08 - 12;
+      m.set(e.id, { ax, ay, bx, by, mx, my, d: `M ${ax} ${ay} Q ${mx} ${my}, ${bx} ${by}` });
+    }
+    return m;
+  }, [edges, effectiveNodeMap]);
 
   // ---- viewport helpers ----
   const onWheel = useCallback(
@@ -349,21 +381,10 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
 
           <g>
             {edges.map((e) => {
-              const a = nodesMap[e.from];
-              const b = nodesMap[e.to];
-              if (!a || !b) return null;
-              const aPos = effectivePos(a);
-              const bPos = effectivePos(b);
-              const pa = project(aPos.x, aPos.y);
-              const pb = project(bPos.x, bPos.y);
-              const ax = pa.sx;
-              const ay = pa.sy - 20;
-              const bx = pb.sx;
-              const by = pb.sy - 20;
-              const mx = (ax + bx) / 2;
-              const my = (ay + by) / 2 - Math.abs(bx - ax) * 0.08 - 12;
-              const la = loadByNode[a.id] ?? 0;
-              const lb = loadByNode[b.id] ?? 0;
+              const geo = edgeGeo.get(e.id);
+              if (!geo) return null;
+              const la = loadByNode[e.from] ?? 0;
+              const lb = loadByNode[e.to] ?? 0;
               const hot = la > 0.8 || lb > 0.8;
               const inChain = highlightChain?.includes(e.id);
               const isSel = selectedEdge === e.id;
@@ -377,7 +398,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
               return (
                 <g key={e.id} className="edge-path">
                   <path
-                    d={`M ${ax} ${ay} Q ${mx} ${my}, ${bx} ${by}`}
+                    d={geo.d}
                     fill="none"
                     stroke="transparent"
                     strokeWidth={14}
@@ -386,7 +407,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
                     onClick={(ev) => onEdgeClick(e.id, ev)}
                   />
                   <path
-                    d={`M ${ax} ${ay} Q ${mx} ${my}, ${bx} ${by}`}
+                    d={geo.d}
                     fill="none"
                     stroke={color}
                     strokeWidth={isSel ? 3 : inChain ? 2.2 : 1.2}
@@ -402,7 +423,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
                             : 'drop-shadow(0 0 2px rgba(59,130,246,0.35))',
                     }}
                   />
-                  <circle cx={bx} cy={by} r={2.5} fill={color} pointerEvents="none" />
+                  <circle cx={geo.bx} cy={geo.by} r={2.5} fill={color} pointerEvents="none" />
                 </g>
               );
             })}
@@ -418,7 +439,7 @@ export function Scene({ simForcedOn, highlightChain }: Props) {
         </svg>
 
         <ParticleLayer
-          nodes={particleNodes}
+          nodes={effectiveNodeMap}
           edges={edges}
           running={simRunning}
           speed={simSpeed}
