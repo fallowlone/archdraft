@@ -23,6 +23,7 @@ interface UiState {
   selectEdge: (id: string | null) => void;
   selectGroup: (id: string | null) => void;
   toggleNodeInSelection: (id: string) => void;
+  setSelectedNodeIds: (ids: string[]) => void;
   clearSelection: () => void;
   setHovered: (id: string | null) => void;
   setCamera: (c: Partial<{ x: number; y: number; zoom: number }>) => void;
@@ -86,6 +87,14 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({
       selectedNodeIds: next,
       selectedNodeId: next[next.length - 1] ?? null,
+      selectedEdgeId: null,
+      selectedGroupId: null,
+    });
+  },
+  setSelectedNodeIds(ids) {
+    set({
+      selectedNodeIds: ids,
+      selectedNodeId: null,
       selectedEdgeId: null,
       selectedGroupId: null,
     });

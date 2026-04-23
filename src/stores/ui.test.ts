@@ -1,6 +1,34 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useUiStore } from './ui';
 
+describe('useUiStore.setSelectedNodeIds', () => {
+  beforeEach(() => {
+    useUiStore.getState().clearSelection();
+  });
+
+  it('replaces selectedNodeIds with given ids', () => {
+    useUiStore.getState().setSelectedNodeIds(['a', 'b', 'c']);
+    expect(useUiStore.getState().selectedNodeIds).toEqual(['a', 'b', 'c']);
+  });
+
+  it('clears selectedNodeId, selectedEdgeId, selectedGroupId when called', () => {
+    useUiStore.setState({ selectedNodeId: 'x', selectedEdgeId: 'e1', selectedGroupId: 'g1' });
+    useUiStore.getState().setSelectedNodeIds(['a', 'b']);
+    const s = useUiStore.getState();
+    expect(s.selectedNodeId).toBeNull();
+    expect(s.selectedEdgeId).toBeNull();
+    expect(s.selectedGroupId).toBeNull();
+  });
+
+  it('clears everything when given empty array', () => {
+    useUiStore.setState({ selectedNodeId: 'x', selectedNodeIds: ['x', 'y'] });
+    useUiStore.getState().setSelectedNodeIds([]);
+    const s = useUiStore.getState();
+    expect(s.selectedNodeIds).toEqual([]);
+    expect(s.selectedNodeId).toBeNull();
+  });
+});
+
 describe('useUiStore connect flow', () => {
   beforeEach(() => {
     useUiStore.setState({
