@@ -1,4 +1,5 @@
 {
+  "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -12,8 +13,6 @@
     "allowJs": false,
     "skipLibCheck": true,
     "baseUrl": ".",
-    "jsx": "preserve",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
       "$domain/*": ["src/domain/*"],
       "$persist/*": ["src/persist/*"],

@@ -12,3 +12,6 @@ test-results/
 build/
 .env.local
 .svelte-kit/
+.yarn/cache/
+.yarn/install-state.gz
+.pnp.*
