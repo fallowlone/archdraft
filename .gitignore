@@ -22,3 +22,6 @@ entities.json
 
 # superpowers brainstorming mockups
 .superpowers/
+
+# git worktrees
+.worktrees/
