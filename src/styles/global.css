@@ -1,4 +1,8 @@
+@import '../ui/tokens.css';
+@import './theme.css';
+
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 html, body, #app { margin: 0; padding: 0; height: 100%; }
-body { font-family: 'Space Grotesk', system-ui, sans-serif; }
+body { font-family: var(--font-display); font-size: 14px; line-height: 1.5; }
+button { font: inherit; }
